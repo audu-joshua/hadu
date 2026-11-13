@@ -1,8 +1,8 @@
-# Yola Tickets
+# hadu.
 
-A mobile-first Next.js event discovery prototype based on
+A mobile-first Next.js event discovery prototype for the hadu. brand, based on
 [`yola_event_ticketing_product_brief.md`](./yola_event_ticketing_product_brief.md).
-“Yola Tickets” is a working name, not a final brand.
+The brand uses a lowercase wordmark and a teal, navy, and gold palette.
 
 ## Run locally
 
