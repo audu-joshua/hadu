@@ -32,7 +32,7 @@ export type EventRecord = {
   posterEyebrow: string;
   posterTitle: string[];
   status: "published";
-  isDemo: true;
+  isDemo: boolean;
 };
 
 export type EventFilters = {
