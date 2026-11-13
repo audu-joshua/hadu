@@ -1,19 +1,23 @@
 :root {
-  --ink: #1c2925;
-  --ink-soft: #66716b;
-  --paper: #fbfaf6;
+  --teal: #0f6b6b;
+  --navy: #0e2a47;
+  --gold: #f2b33d;
+  --muted: #4d6478;
+  --ink: #0e2a47;
+  --ink-soft: #4d6478;
+  --paper: #f4f8f8;
   --white: #ffffff;
-  --line: #e8e8df;
-  --green: #245c46;
-  --green-dark: #193d31;
-  --green-light: #e7f0e9;
-  --lime: #d7ed9f;
+  --line: #d5e2e2;
+  --green: var(--teal);
+  --green-dark: var(--navy);
+  --green-light: #e4f1f1;
+  --lime: var(--gold);
   --orange: #e9774d;
-  --yellow: #f3c562;
-  --font-body: "Avenir Next", "Segoe UI", Arial, sans-serif;
-  --font-display: "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --yellow: var(--gold);
+  --font-body: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --radius-card: 18px;
-  --shadow-card: 0 12px 36px rgb(34 47 39 / 7%);
+  --shadow-card: 0 12px 36px rgb(14 42 71 / 7%);
 }
 
 * {
@@ -71,37 +75,42 @@ button {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 28px;
   font-weight: 800;
-  letter-spacing: -0.8px;
+  letter-spacing: -1.4px;
 }
 
-.brand-mark {
-  display: grid;
-  width: 35px;
-  height: 35px;
-  place-items: center;
-  border-radius: 11px;
-  color: var(--white);
-  background: var(--green);
+.brand-word {
+  position: relative;
+  color: var(--ink);
+  line-height: 1;
 }
 
-.brand-mark svg {
-  width: 20px;
-  height: 20px;
+.brand-d {
+  position: relative;
+  display: inline-block;
 }
 
-.brand-word span {
-  color: var(--green);
+.brand-check {
+  position: absolute;
+  top: -0.32em;
+  left: 0.19em;
+  width: 0.56em;
+  height: 0.56em;
+  color: var(--gold);
+  overflow: visible;
+}
+
+.brand-period {
+  color: var(--teal);
 }
 
 .header-links {
   display: flex;
   align-items: center;
   gap: 32px;
-  color: #53605a;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 600;
 }
@@ -149,8 +158,8 @@ button {
   justify-content: center;
   gap: 8px;
   padding: 7px 16px;
-  color: #375443;
-  background: #e9f1e5;
+  color: var(--navy);
+  background: #e4f1f1;
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -729,7 +738,7 @@ button {
   position: sticky;
   top: 20px;
   padding: 21px 20px 19px;
-  border: 1px solid #efeee8;
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--white);
 }
@@ -815,7 +824,7 @@ button {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--gold);
   content: "";
 }
 
@@ -933,19 +942,9 @@ button {
   gap: 8px;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 800;
-}
-
-.footer-brand .brand-mark {
-  width: 25px;
-  height: 25px;
-  border-radius: 8px;
-}
-
-.footer-brand .brand-mark svg {
-  width: 14px;
-  height: 14px;
+  letter-spacing: -0.8px;
 }
 
 .footer-links {
@@ -1367,13 +1366,7 @@ button {
   }
 
   .brand {
-    gap: 8px;
-    font-size: 17px;
-  }
-
-  .brand-mark {
-    width: 32px;
-    height: 32px;
+    font-size: 26px;
   }
 
   .hero {
