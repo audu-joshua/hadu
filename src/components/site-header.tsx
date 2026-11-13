@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthNavigation } from "@/features/auth/components/auth-navigation";
@@ -133,6 +134,14 @@ export function SiteHeader() {
               <Link href="/#organisers">About organising on hadu.</Link>
               <AuthNavigation />
             </div>
+          </div>
+          <div className="mobile-menu-footer" aria-hidden="true">
+            <Image
+              src="/hadu-brand-assets (1)/1-wordmark/hadu-wordmark-color-light.png"
+              alt=""
+              width={2400}
+              height={1123}
+            />
           </div>
         </nav>
 

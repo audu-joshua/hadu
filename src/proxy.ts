@@ -8,6 +8,7 @@ export default auth.middleware({
     "/api/v1/events",
     "/api/v1/me",
     "/api/v1/organizers",
+    "/hadu-brand-assets%20(1)",
     "/icon.svg",
   ],
 });

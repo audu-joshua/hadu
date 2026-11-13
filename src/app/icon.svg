@@ -9,5 +9,6 @@
     font-weight="800"
     letter-spacing="-3"
   >h</text>
+  <path d="M32 9h8l-5 8h-7z" fill="#F2B33D" />
   <circle cx="48" cy="45" r="3.5" fill="#F2B33D" />
 </svg>
