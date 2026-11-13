@@ -8,9 +8,10 @@ import { events, organizers, ticketTypes } from "../src/server/db/schema";
 loadEnvConfig(process.cwd());
 
 async function seedDevDatabase() {
-  if (process.env.NEON_BRANCH !== "dev") {
+  const branch = process.env.NEON_BRANCH;
+  if (!branch || !["dev", "auth-dev"].includes(branch)) {
     throw new Error(
-      "Seeding is restricted to the Neon dev branch. Run `neon env pull --branch dev` first.",
+      "Seeding is restricted to the Neon dev/auth-dev branches.",
     );
   }
 
@@ -96,7 +97,7 @@ async function seedDevDatabase() {
     }
   }
 
-  console.info(`Seeded ${demoEvents.length} sample events on Neon branch "dev".`);
+  console.info(`Seeded ${demoEvents.length} sample events on Neon branch "${branch}".`);
 }
 
 seedDevDatabase().catch((error: unknown) => {

@@ -1,0 +1,17 @@
+import { auth } from "@/lib/auth/server";
+
+export default auth.middleware({
+  loginUrl: "/auth/sign-in",
+  publicRoutes: [
+    "/",
+    "/events",
+    "/api/v1/events",
+    "/api/v1/me",
+    "/api/v1/organizers",
+    "/icon.svg",
+  ],
+});
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};
