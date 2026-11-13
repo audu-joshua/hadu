@@ -1,22 +1,8 @@
 import Link from "next/link";
 import { HaduWordmark } from "./hadu-wordmark";
+import { SiteHeader } from "./site-header";
 
-export function SiteHeader() {
-  return (
-    <header className="site-header">
-      <Link className="brand" href="/" aria-label="hadu home">
-        <HaduWordmark />
-      </Link>
-      <nav className="header-links" aria-label="Main navigation">
-        <Link href="/#events">Explore</Link>
-        <Link href="/#organisers">For organisers</Link>
-        <Link className="header-cta" href="/#events">
-          Find an event <span aria-hidden="true">↗</span>
-        </Link>
-      </nav>
-    </header>
-  );
-}
+export { SiteHeader };
 
 export function SiteFooter() {
   return (
