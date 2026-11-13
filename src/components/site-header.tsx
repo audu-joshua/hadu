@@ -151,7 +151,17 @@ export function SiteHeader() {
           aria-label="hadu home"
           onClick={() => setMenuOpen(false)}
         >
-          {compact ? <span className="brand-initial">h.</span> : <HaduWordmark />}
+          {compact ? (
+            <Image
+              className="brand-initial-image"
+              src="/hadu-brand-assets (1)/3-symbol/hadu-initial-on-white.png"
+              alt=""
+              width={1024}
+              height={1024}
+            />
+          ) : (
+            <HaduWordmark />
+          )}
         </Link>
 
         <Link className="header-cta header-cta-desktop" href="/#events">
