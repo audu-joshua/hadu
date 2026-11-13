@@ -30,6 +30,11 @@ export const organizerStatusEnum = pgEnum("organizer_status", [
   "verified",
   "rejected",
 ]);
+export const organizerMemberRoleEnum = pgEnum("organizer_member_role", [
+  "owner",
+  "admin",
+  "staff",
+]);
 export const posterThemeEnum = pgEnum("poster_theme", [
   "sunset",
   "garden",
@@ -122,8 +127,31 @@ export const ticketTypes = pgTable(
   ],
 );
 
+export const organizerMembers = pgTable(
+  "organizer_members",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizerId: uuid("organizer_id")
+      .notNull()
+      .references(() => organizers.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    role: organizerMemberRoleEnum("role").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("organizer_members_organizer_user_idx").on(
+      table.organizerId,
+      table.userId,
+    ),
+    index("organizer_members_user_idx").on(table.userId),
+  ],
+);
+
 export const organizersRelations = relations(organizers, ({ many }) => ({
   events: many(events),
+  members: many(organizerMembers),
 }));
 
 export const eventsRelations = relations(events, ({ one, many }) => ({
@@ -140,3 +168,13 @@ export const ticketTypesRelations = relations(ticketTypes, ({ one }) => ({
     references: [events.id],
   }),
 }));
+
+export const organizerMembersRelations = relations(
+  organizerMembers,
+  ({ one }) => ({
+    organizer: one(organizers, {
+      fields: [organizerMembers.organizerId],
+      references: [organizers.id],
+    }),
+  }),
+);

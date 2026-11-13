@@ -1,0 +1,19 @@
+import { auth } from "@/lib/auth/server";
+
+export default auth.middleware({
+  loginUrl: "/auth/sign-in",
+  publicRoutes: [
+    "/",
+    "/events",
+    "/api/v1/events",
+    "/api/v1/me",
+    "/api/v1/organizers",
+    "/hadu-brand-assets%20(1)",
+    "/hadu-brand-assets%20(1)/3-symbol",
+    "/icon.svg",
+  ],
+});
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

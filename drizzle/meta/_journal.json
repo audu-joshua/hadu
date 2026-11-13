@@ -8,6 +8,13 @@
       "when": 1794598422182,
       "tag": "0000_fuzzy_union_jack",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794601502258,
+      "tag": "0001_magical_green_goblin",
+      "breakpoints": true
     }
   ]
 }

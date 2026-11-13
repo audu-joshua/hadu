@@ -5,9 +5,9 @@ import neonConfig from "./neon";
 
 loadEnvConfig(process.cwd());
 
-if (process.env.NEON_BRANCH !== "dev") {
+if (!["dev", "auth-dev"].includes(process.env.NEON_BRANCH ?? "")) {
   throw new Error(
-    "Database migrations are restricted to the Neon dev branch. Run `neon env pull --branch dev` first.",
+    "Database migrations are restricted to the Neon dev/auth-dev branches. Check out one of those branches first.",
   );
 }
 

@@ -25,9 +25,13 @@ Open [http://localhost:3000](http://localhost:3000).
 - A versioned, UI-independent public API that a mobile client can call:
   - `GET /api/v1/events?search=&category=&date=&page=1&pageSize=12`
   - `GET /api/v1/events/{slug}`
+  - `GET /api/v1/me` (cookie session or Neon Auth bearer token)
+  - `GET /api/v1/organizers/{organizerId}/members` (owner/admin only)
 - Event, organiser, and ticket-type records are stored in Neon Postgres.
-- Sample event data is clearly labeled in the UI and API. Checkout, accounts,
-  and ticket validation are not enabled yet.
+- Neon Managed Better Auth provides email/password accounts and sessions.
+- Organiser access uses operator-assigned `owner`, `admin`, and `staff` roles.
+- Sample event data is clearly labeled in the UI and API. Checkout and ticket
+  validation are not enabled yet.
 
 ## Project layout
 
@@ -36,7 +40,9 @@ src/
   app/                      Next.js pages and versioned API route handlers
   components/               Shared site chrome
   features/events/           Event UI, presentation types, and date helpers
+  features/auth/             Account forms and signed-in UI
   server/events/             Event service, database repository, and seed data
+  server/auth/               Session and organizer access checks
   server/db/                 Drizzle schema and Neon database client
 drizzle/                     Generated SQL migrations
 scripts/                     Development database utilities
@@ -66,19 +72,51 @@ The app uses the pooled `DATABASE_URL` for Neon HTTP queries. Drizzle
 migrations use the direct `DATABASE_URL_UNPOOLED` connection. The local
 `.env.local` file is ignored by git and must not be committed.
 
-Use the Neon `dev` branch for schema and sample data work:
+Use Neon development branches for schema and sample data work:
 
 ```bash
-neon env pull --branch dev
+neon env pull --branch auth-dev
 npm run db:generate
 npm run db:migrate
 npm run db:seed:dev
 ```
 
-Migration and seed commands refuse to run unless `NEON_BRANCH=dev`. Generate
-new SQL migrations after editing `src/server/db/schema.ts`, then review the
-generated SQL before applying it. The seed command is idempotent and only
-upserts the sample organisers, events, and ticket types.
+Migration, seed, and role assignment commands refuse to run except on the
+`dev` or `auth-dev` branch. Generate new SQL migrations after editing
+`src/server/db/schema.ts`, then review the generated SQL before applying it.
+The seed command is idempotent and only upserts the sample organisers, events,
+and ticket types.
+
+## Authentication and organizer access
+
+The app uses Neon Managed Better Auth; passwords and sessions are managed by
+Neon, not stored in the application schema. `/auth/sign-up` and
+`/auth/sign-in` provide email/password account flows, and `/account` shows the
+signed-in user's assigned organizer roles.
+
+`neon.ts` enables Auth. The development branch must be provisioned with
+`neon deploy` before running the app; the CLI pulls `NEON_AUTH_BASE_URL` and
+`NEON_AUTH_JWKS_URL` into the ignored local env file. Set a stable
+`NEON_AUTH_COOKIE_SECRET` (at least 32 characters) locally and in the app host.
+Do not deploy the Auth policy to production until the production branch and
+host environment are configured.
+
+Organizer membership is stored separately from authentication with the roles
+`owner`, `admin`, and `staff`. New accounts receive no organizer access.
+Memberships are assigned by an operator; there is no public endpoint to grant
+roles. To grant a role on a development branch, use the account ID shown on
+`/account`:
+
+```bash
+npm run db:grant-organizer-role -- <organizer-slug> <user-id> <owner|admin|staff>
+```
+
+Server-side membership checks protect organizer member-list access; both
+owner and admin can view members, while staff cannot. API handlers perform
+their own authorization checks rather than relying on page redirects.
+Mobile clients can use Neon Auth's JWT endpoint and send
+`Authorization: Bearer <token>` to the authenticated API; the backend verifies
+the token with the branch JWKS before checking organizer membership.
 
 Neon HTTP is used for the current stateless event reads. Ticket checkout and
 inventory reservations are not implemented; when they are, use a transaction-

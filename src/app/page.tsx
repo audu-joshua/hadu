@@ -7,13 +7,9 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 export default function HomePage() {
   return (
     <>
-      <div className="preview-note">
-        <span aria-hidden="true" />
-        Preview mode — these are sample events, not live listings.
-      </div>
       <SiteHeader />
       <main>
-        <section className="hero-wrap" aria-labelledby="hero-title">
+        <section className="hero-wrap" id="hero-wrap" aria-labelledby="hero-title">
           <div className="hero">
             <div className="hero-copy">
               <p className="eyebrow">Good things happen in Yola</p>
