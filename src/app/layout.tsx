@@ -10,7 +10,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "hadu. — Find your next thing",
+    default: "hadu. | Find your next thing",
     template: "%s | hadu.",
   },
   description:
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   ),
   openGraph: {
-    title: "hadu. — Find your next thing",
+    title: "hadu. | Find your next thing",
     description:
       "A home for the events, people, and moments bringing Yola together.",
     siteName: "hadu.",
