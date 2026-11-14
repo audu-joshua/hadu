@@ -4,7 +4,9 @@ import type { EventRecord } from "@/features/events/types";
 import { EventPoster } from "./event-poster";
 
 export function EventCard({ event }: { event: EventRecord }) {
-  const lowestPrice = Math.min(...event.ticketTypes.map((ticket) => ticket.price));
+  const lowestPrice = event.ticketTypes.length
+    ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
+    : null;
 
   return (
     <article className="event-card">
@@ -26,10 +28,16 @@ export function EventCard({ event }: { event: EventRecord }) {
           </p>
           <div className="event-card-bottom">
             <span className="event-price">
-              From{" "}
-              <strong>
-                {lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)}
-              </strong>
+              {lowestPrice === null ? (
+                <strong>Tickets coming soon</strong>
+              ) : (
+                <>
+                  From{" "}
+                  <strong>
+                    {lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)}
+                  </strong>
+                </>
+              )}
             </span>
             <span className="event-arrow" aria-hidden="true">
               ↗

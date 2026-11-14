@@ -50,7 +50,7 @@ async function seedDevDatabase() {
         description: event.description,
         category: event.category,
         startsAt: new Date(event.startsAt),
-        endsAt: new Date(event.endsAt),
+        endsAt: event.endsAt ? new Date(event.endsAt) : null,
         venueName: event.venue.name,
         venueArea: event.venue.area,
         posterTheme: event.posterTheme,
@@ -68,7 +68,7 @@ async function seedDevDatabase() {
           description: event.description,
           category: event.category,
           startsAt: new Date(event.startsAt),
-          endsAt: new Date(event.endsAt),
+          endsAt: event.endsAt ? new Date(event.endsAt) : null,
           venueName: event.venue.name,
           venueArea: event.venue.area,
           posterTheme: event.posterTheme,
@@ -88,11 +88,29 @@ async function seedDevDatabase() {
           eventId: savedEvent.id,
           name: ticket.name,
           priceNgn: ticket.price,
-          quantity: 0,
+          quantity: ticket.quantity,
+          salesStartAt: ticket.salesStartAt
+            ? new Date(ticket.salesStartAt)
+            : null,
+          salesEndAt: ticket.salesEndAt ? new Date(ticket.salesEndAt) : null,
+          minPerOrder: ticket.minPerOrder,
+          maxPerOrder: ticket.maxPerOrder,
         })
         .onConflictDoUpdate({
           target: [ticketTypes.eventId, ticketTypes.name],
-          set: { priceNgn: ticket.price, updatedAt: new Date() },
+          set: {
+            priceNgn: ticket.price,
+            quantity: ticket.quantity,
+            salesStartAt: ticket.salesStartAt
+              ? new Date(ticket.salesStartAt)
+              : null,
+            salesEndAt: ticket.salesEndAt
+              ? new Date(ticket.salesEndAt)
+              : null,
+            minPerOrder: ticket.minPerOrder,
+            maxPerOrder: ticket.maxPerOrder,
+            updatedAt: new Date(),
+          },
         });
     }
   }

@@ -5,6 +5,7 @@ export default auth.middleware({
   publicRoutes: [
     "/",
     "/events",
+    "/create-event",
     "/api/v1/events",
     "/api/v1/me",
     "/api/v1/organizers",

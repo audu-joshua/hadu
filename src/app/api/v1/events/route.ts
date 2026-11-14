@@ -2,10 +2,15 @@ import {
   EVENT_CATEGORIES,
   type EventCategory,
 } from "@/features/events/types";
+import { createEvent } from "@/server/events/create-handler";
 import { getPublishedEvents } from "@/server/events/service";
 
 const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 50;
+
+export async function POST(request: Request) {
+  return createEvent(request);
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

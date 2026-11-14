@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "poster_image_key" text;

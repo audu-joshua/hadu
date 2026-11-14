@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import { EventBrowser } from "@/features/events/components/event-browser";
 import { getPublishedEvents } from "@/server/events/service";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -32,7 +33,6 @@ export default function HomePage() {
                 </span>
                 <span className="ticket-stub">YOUR NEXT GOOD MEMORY</span>
               </div>
-              <span className="hero-spark">✳</span>
             </div>
           </div>
         </section>
@@ -44,9 +44,9 @@ export default function HomePage() {
             <p>For the people who make it happen</p>
             <h2>Got something good going on?</h2>
           </div>
-          <span className="button-primary" aria-disabled="true">
-            Organiser tools are coming soon
-          </span>
+          <Link className="button-primary" href="/create-event">
+            Create an event
+          </Link>
         </section>
       </main>
       <SiteFooter />

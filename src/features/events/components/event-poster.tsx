@@ -1,18 +1,37 @@
 import type { EventRecord } from "@/features/events/types";
+import Image from "next/image";
 
 type EventPosterProps = {
-  event: EventRecord;
+  event: Pick<
+    EventRecord,
+    "title" | "posterTheme" | "posterEyebrow" | "posterTitle" | "posterImageUrl"
+  >;
   className?: string;
+  badge?: string;
 };
 
-export function EventPoster({ event, className = "" }: EventPosterProps) {
+export function EventPoster({
+  event,
+  className = "",
+  badge = "Sample event",
+}: EventPosterProps) {
   return (
     <div
-      className={`event-poster poster-${event.posterTheme} ${className}`.trim()}
-      aria-label={`Sample event artwork for ${event.title}`}
+      className={`event-poster poster-${event.posterTheme}${event.posterImageUrl ? " has-poster-image" : ""} ${className}`.trim()}
+      aria-label={`Event artwork for ${event.title}`}
       role="img"
     >
-      <span className="poster-demo">Sample event</span>
+      {event.posterImageUrl && (
+        <Image
+          alt=""
+          className="poster-upload-image"
+          fill
+          sizes="(max-width: 720px) 100vw, 680px"
+          src={event.posterImageUrl}
+          unoptimized
+        />
+      )}
+      <span className="poster-demo">{badge}</span>
       <span className="poster-orb" aria-hidden="true" />
       <span className="poster-graphic" aria-hidden="true" />
       <span className="poster-type">
