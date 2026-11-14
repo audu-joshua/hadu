@@ -73,9 +73,12 @@ export const events = pgTable(
     description: text("description").notNull(),
     category: eventCategoryEnum("category").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
-    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    contactEmail: varchar("contact_email", { length: 254 }),
+    contactPhone: varchar("contact_phone", { length: 30 }),
     venueName: varchar("venue_name", { length: 180 }).notNull(),
     venueArea: varchar("venue_area", { length: 120 }).notNull(),
+    posterImageKey: text("poster_image_key"),
     posterTheme: posterThemeEnum("poster_theme").notNull(),
     posterEyebrow: varchar("poster_eyebrow", { length: 120 }).notNull(),
     posterTitle: text("poster_title").array().notNull(),
@@ -92,7 +95,10 @@ export const events = pgTable(
     uniqueIndex("events_slug_idx").on(table.slug),
     index("events_public_discovery_idx").on(table.status, table.startsAt),
     index("events_organizer_idx").on(table.organizerId),
-    check("events_end_after_start_check", sql`${table.endsAt} > ${table.startsAt}`),
+    check(
+      "events_end_after_start_check",
+      sql`${table.endsAt} IS NULL OR ${table.endsAt} > ${table.startsAt}`,
+    ),
   ],
 );
 
@@ -108,6 +114,8 @@ export const ticketTypes = pgTable(
     quantity: integer("quantity").notNull().default(0),
     salesStartAt: timestamp("sales_start_at", { withTimezone: true }),
     salesEndAt: timestamp("sales_end_at", { withTimezone: true }),
+    minPerOrder: integer("min_per_order").notNull().default(1),
+    maxPerOrder: integer("max_per_order").notNull().default(10),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -120,6 +128,10 @@ export const ticketTypes = pgTable(
     index("ticket_types_event_idx").on(table.eventId),
     check("ticket_types_price_nonnegative_check", sql`${table.priceNgn} >= 0`),
     check("ticket_types_quantity_nonnegative_check", sql`${table.quantity} >= 0`),
+    check(
+      "ticket_types_order_limits_check",
+      sql`${table.minPerOrder} >= 1 AND ${table.maxPerOrder} >= ${table.minPerOrder}`,
+    ),
     check(
       "ticket_types_sales_window_check",
       sql`${table.salesStartAt} IS NULL OR ${table.salesEndAt} IS NULL OR ${table.salesEndAt} > ${table.salesStartAt}`,

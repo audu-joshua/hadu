@@ -13,10 +13,12 @@ import {
 import type {
   EventFilters,
   EventRecord,
+  EventTicketType,
   PaginatedEvents,
 } from "@/features/events/types";
 import { getDatabase } from "@/server/db";
 import { events, organizers, ticketTypes } from "@/server/db/schema";
+import { getEventPosterUrl } from "@/server/storage/event-posters";
 
 type EventRow = {
   event: typeof events.$inferSelect;
@@ -85,12 +87,17 @@ export const databaseEventRepository: EventRepository = {
       .select({
         name: ticketTypes.name,
         price: ticketTypes.priceNgn,
+        quantity: ticketTypes.quantity,
+        salesStartAt: ticketTypes.salesStartAt,
+        salesEndAt: ticketTypes.salesEndAt,
+        minPerOrder: ticketTypes.minPerOrder,
+        maxPerOrder: ticketTypes.maxPerOrder,
       })
       .from(ticketTypes)
       .where(eq(ticketTypes.eventId, row.event.id))
       .orderBy(asc(ticketTypes.priceNgn), asc(ticketTypes.name));
 
-    return toEventRecord(row, ticketRows);
+    return toEventRecord(row, ticketRows.map(toEventTicketType));
   },
 };
 
@@ -133,7 +140,7 @@ function buildEventFilters(filters: EventFilters) {
 
 async function findTicketTypesByEventIds(eventIds: string[]) {
   if (eventIds.length === 0) {
-    return new Map<string, { name: string; price: number }[]>();
+    return new Map<string, EventTicketType[]>();
   }
 
   const rows = await getDatabase()
@@ -141,15 +148,20 @@ async function findTicketTypesByEventIds(eventIds: string[]) {
       eventId: ticketTypes.eventId,
       name: ticketTypes.name,
       price: ticketTypes.priceNgn,
+      quantity: ticketTypes.quantity,
+      salesStartAt: ticketTypes.salesStartAt,
+      salesEndAt: ticketTypes.salesEndAt,
+      minPerOrder: ticketTypes.minPerOrder,
+      maxPerOrder: ticketTypes.maxPerOrder,
     })
     .from(ticketTypes)
     .where(inArray(ticketTypes.eventId, eventIds))
     .orderBy(asc(ticketTypes.priceNgn), asc(ticketTypes.name));
-  const ticketsByEvent = new Map<string, { name: string; price: number }[]>();
+  const ticketsByEvent = new Map<string, EventTicketType[]>();
 
   for (const ticket of rows) {
     const eventTickets = ticketsByEvent.get(ticket.eventId) ?? [];
-    eventTickets.push({ name: ticket.name, price: ticket.price });
+    eventTickets.push(toEventTicketType(ticket));
     ticketsByEvent.set(ticket.eventId, eventTickets);
   }
 
@@ -158,7 +170,7 @@ async function findTicketTypesByEventIds(eventIds: string[]) {
 
 function toEventRecord(
   row: EventRow,
-  ticketTypesForEvent: { name: string; price: number }[],
+  ticketTypesForEvent: EventTicketType[],
 ): EventRecord {
   return {
     id: row.event.id,
@@ -168,7 +180,9 @@ function toEventRecord(
     description: row.event.description,
     category: row.event.category,
     startsAt: row.event.startsAt.toISOString(),
-    endsAt: row.event.endsAt.toISOString(),
+    endsAt: row.event.endsAt?.toISOString() ?? null,
+    contactEmail: row.event.contactEmail,
+    contactPhone: row.event.contactPhone,
     venue: {
       name: row.event.venueName,
       area: row.event.venueArea,
@@ -178,7 +192,30 @@ function toEventRecord(
     posterTheme: row.event.posterTheme,
     posterEyebrow: row.event.posterEyebrow,
     posterTitle: row.event.posterTitle,
+    posterImageUrl: row.event.posterImageKey
+      ? getEventPosterUrl(row.event.posterImageKey)
+      : null,
     status: "published",
     isDemo: row.event.isDemo,
+  };
+}
+
+function toEventTicketType(ticket: {
+  name: string;
+  price: number;
+  quantity: number;
+  salesStartAt: Date | null;
+  salesEndAt: Date | null;
+  minPerOrder: number;
+  maxPerOrder: number;
+}): EventTicketType {
+  return {
+    name: ticket.name,
+    price: ticket.price,
+    quantity: ticket.quantity,
+    salesStartAt: ticket.salesStartAt?.toISOString() ?? null,
+    salesEndAt: ticket.salesEndAt?.toISOString() ?? null,
+    minPerOrder: ticket.minPerOrder,
+    maxPerOrder: ticket.maxPerOrder,
   };
 }

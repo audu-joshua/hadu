@@ -4,6 +4,7 @@ export const EVENT_CATEGORIES = [
   "Arts & culture",
   "Community",
   "Workshops",
+  "Professional & Leadership",
 ] as const;
 
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
@@ -11,6 +12,11 @@ export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 export type EventTicketType = {
   name: string;
   price: number;
+  quantity: number;
+  salesStartAt: string | null;
+  salesEndAt: string | null;
+  minPerOrder: number;
+  maxPerOrder: number;
 };
 
 export type EventRecord = {
@@ -21,7 +27,9 @@ export type EventRecord = {
   description: string;
   category: EventCategory;
   startsAt: string;
-  endsAt: string;
+  endsAt: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
   venue: {
     name: string;
     area: string;
@@ -31,6 +39,7 @@ export type EventRecord = {
   posterTheme: "sunset" | "garden" | "sky" | "night";
   posterEyebrow: string;
   posterTitle: string[];
+  posterImageUrl?: string | null;
   status: "published";
   isDemo: boolean;
 };

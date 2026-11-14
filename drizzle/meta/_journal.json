@@ -15,6 +15,34 @@
       "when": 1794601502258,
       "tag": "0001_magical_green_goblin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794650172355,
+      "tag": "0002_lame_the_stranger",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794651770786,
+      "tag": "0003_chunky_zombie",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794652958203,
+      "tag": "0004_nifty_richard_fisk",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794655383689,
+      "tag": "0005_fluffy_chat",
+      "breakpoints": true
     }
   ]
 }
