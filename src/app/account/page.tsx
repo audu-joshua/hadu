@@ -3,18 +3,20 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
-import {
-  getCurrentUser,
-  getOrganizerMemberships,
-} from "@/server/auth/authorization";
+import { getCreateEventReturnPath } from "@/features/auth/return-path";
+import { getCurrentUser } from "@/server/auth/authorization";
 
-export default function AccountPage() {
+type AccountPageProps = {
+  searchParams: Promise<{ continueTo?: string | string[] }>;
+};
+
+export default function AccountPage({ searchParams }: AccountPageProps) {
   return (
     <>
       <SiteHeader />
       <main className="account-page">
         <Suspense fallback={<p className="account-loading">Loading account…</p>}>
-          <AccountDetails />
+          <AccountDetails searchParams={searchParams} />
         </Suspense>
       </main>
       <SiteFooter />
@@ -22,15 +24,22 @@ export default function AccountPage() {
   );
 }
 
-async function AccountDetails() {
+async function AccountDetails({ searchParams }: AccountPageProps) {
   await connection();
-  const user = await getCurrentUser();
+  const [{ continueTo: requestedContinueTo }, user] = await Promise.all([
+    searchParams,
+    getCurrentUser(),
+  ]);
+  const continueTo = getCreateEventReturnPath(requestedContinueTo);
 
   if (!user) {
     return (
       <section className="account-card">
         <p className="section-kicker">Your account</p>
-        <h1>Please sign in</h1>
+        <h1>Sign in to continue</h1>
+        <p className="account-email">
+          Create an account or sign in to continue with hadu.
+        </p>
         <Link className="button-primary" href="/auth/sign-in">
           Sign in
         </Link>
@@ -38,42 +47,23 @@ async function AccountDetails() {
     );
   }
 
-  const memberships = await getOrganizerMemberships(user.id);
-
   return (
     <section className="account-card">
       <p className="section-kicker">Your hadu. account</p>
-      <h1>Hello, {user.name}</h1>
-      <p className="account-email">{user.email}</p>
-      <p className="account-id">
-        Account ID: <code>{user.id}</code>
+      <h1>Welcome to hadu.</h1>
+      <p className="account-email">
+        You&apos;re signed in as <strong>{user.email}</strong>. Your dashboard is
+        coming soon.
       </p>
-      <div className="account-organizers">
-        <h2>Organiser access</h2>
-        {memberships.length === 0 ? (
-          <>
-            <p>
-              Create an event to set up your organiser profile. New events stay
-              private until they are reviewed.
-            </p>
-            <Link className="button-primary" href="/create-event">
-              Create an event
-            </Link>
-          </>
-        ) : (
-          <ul>
-            {memberships.map((membership) => (
-              <li key={membership.organizerId}>
-                <div>
-                  <strong>{membership.organizerName}</strong>
-                  <span>{membership.organizerSlug}</span>
-                </div>
-                <span className="role-pill">{membership.role}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {continueTo ? (
+        <Link className="button-primary" href={continueTo}>
+          Continue with your event
+        </Link>
+      ) : (
+        <Link className="button-primary" href="/create-event">
+          Create an event
+        </Link>
+      )}
       <SignOutButton />
     </section>
   );

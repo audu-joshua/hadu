@@ -100,7 +100,10 @@ export function AuthForm({ mode, returnTo }: AuthFormProps) {
           return;
         }
 
-        router.replace(returnTo ?? "/account");
+        const destination = returnTo
+          ? `/account?continueTo=${encodeURIComponent(returnTo)}`
+          : "/account";
+        router.replace(destination);
         router.refresh();
       } catch (error) {
         setErrorMessage(
