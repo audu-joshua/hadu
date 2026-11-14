@@ -322,12 +322,7 @@ export function CreateEventForm({
             className="event-creator-step event-creator-step-details"
             key="event-details"
           >
-            <p className="section-kicker">First, the basics</p>
             <h1>Tell us about your event.</h1>
-            <p className="event-creator-description">
-              Start with the details people will want to know. You can preview
-              everything before making an account.
-            </p>
             <form className="event-creator-form" onSubmit={handleDetailsSubmit}>
               <label className="create-event-field event-name-field">
                 <span>Event name</span>
@@ -465,12 +460,7 @@ export function CreateEventForm({
           </section>
         ) : step === 2 ? (
           <section className="event-creator-step" key="event-dates">
-            <p className="section-kicker">Date and venue</p>
             <h1>Where and when?</h1>
-            <p className="event-creator-description">
-              Add the start time and location. The end date and time are
-              optional.
-            </p>
             <form className="event-creator-form" onSubmit={handleScheduleSubmit}>
               <div className="event-creator-date-grid">
                 <div className="create-event-field">
