@@ -93,8 +93,9 @@ and ticket types.
 
 The app uses Neon Managed Better Auth; passwords and sessions are managed by
 Neon, not stored in the application schema. `/auth/sign-up` and
-`/auth/sign-in` provide email/password account flows, and `/account` shows the
-signed-in user's assigned organizer roles.
+`/auth/sign-in` provide email/password account flows. `/account` is a temporary
+welcome page that displays the signed-in email and links back to an event draft;
+the organizer dashboard will be built later.
 
 `neon.ts` enables Auth. The development branch must be provisioned with
 `neon deploy` before running the app; the CLI pulls `NEON_AUTH_BASE_URL` and
