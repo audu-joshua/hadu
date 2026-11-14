@@ -30,8 +30,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - Event, organiser, and ticket-type records are stored in Neon Postgres.
 - Neon Managed Better Auth provides email/password accounts and sessions.
 - Organiser access uses operator-assigned `owner`, `admin`, and `staff` roles.
-- Sample event data is clearly labeled in the UI and API. Checkout and ticket
-  validation are not enabled yet.
+- Sample event data is clearly labeled in the UI and API. Organisers can
+  configure ticket pricing and inventory; checkout and payment verification are
+  not enabled yet.
 
 ## Project layout
 
@@ -64,7 +65,8 @@ and `pages`. Errors use
 `{ "error": { "code": "...", "message": "..." } }`.
 Only published, upcoming events from verified organisers are returned. The
 database is currently seeded with demo-only records and is not accepting real
-sales.
+sales. Event responses include optional `endsAt` plus ticket quantity,
+availability dates, and per-order limits.
 
 ## Neon database
 
@@ -101,11 +103,24 @@ signed-in user's assigned organizer roles.
 Do not deploy the Auth policy to production until the production branch and
 host environment are configured.
 
-Organizer membership is stored separately from authentication with the roles
-`owner`, `admin`, and `staff`. New accounts receive no organizer access.
-Memberships are assigned by an operator; there is no public endpoint to grant
-roles. To grant a role on a development branch, use the account ID shown on
-`/account`:
+Organisers can start an event draft at `/create-event` without an account. The
+creator opens as a full-screen flow for event basics and an optional poster,
+date and venue, ticket options, and a complete preview. End date and time can
+be omitted. Ticket types support free or paid prices, quantities, optional
+sales dates, and per-order limits; payment setup can wait until after signup.
+The draft is saved in that browser so organisers can finish the event before
+signing up or signing in. Saving it to an account creates an unverified
+organiser profile and an `owner` membership; the event and its ticket types
+stay private as a `draft` until it is reviewed. Pre-sign-up drafts are
+browser-local and are not available on another device. Event editing and
+submission for review are not implemented yet.
+
+Organiser membership is stored separately from authentication with the roles
+`owner`, `admin`, and `staff`. Creating a draft can only create an `owner`
+membership for the signed-in user and a new organiser profile. Admin and staff
+memberships are assigned by an operator; there is no public endpoint to grant
+those roles. To grant a role on a development branch, use the account ID shown
+on `/account`:
 
 ```bash
 npm run db:grant-organizer-role -- <organizer-slug> <user-id> <owner|admin|staff>

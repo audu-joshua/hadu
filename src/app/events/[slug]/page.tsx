@@ -45,7 +45,9 @@ export default async function EventPage({ params }: EventPageProps) {
     notFound();
   }
 
-  const lowestPrice = Math.min(...event.ticketTypes.map((ticket) => ticket.price));
+  const lowestPrice = event.ticketTypes.length
+    ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
+    : null;
 
   return (
     <>
@@ -78,6 +80,16 @@ export default async function EventPage({ params }: EventPageProps) {
                     <strong>
                       {formatEventDate(event.startsAt)} ·{" "}
                       {formatEventTime(event.startsAt)}
+                      {event.endsAt && (
+                        <>
+                          {" – "}
+                          {formatEventDate(event.endsAt) !==
+                            formatEventDate(event.startsAt) && (
+                            <>{formatEventDate(event.endsAt)} · </>
+                          )}
+                          {formatEventTime(event.endsAt)}
+                        </>
+                      )}
                     </strong>
                   </div>
                 </li>
@@ -101,6 +113,26 @@ export default async function EventPage({ params }: EventPageProps) {
                     <strong>{event.organizerName}</strong>
                   </div>
                 </li>
+                {(event.contactEmail || event.contactPhone) && (
+                  <li className="detail-fact">
+                    <span className="fact-icon" aria-hidden="true">
+                      <ContactIcon />
+                    </span>
+                    <div>
+                      <span>Contact</span>
+                      {event.contactEmail && (
+                        <a href={`mailto:${event.contactEmail}`}>
+                          {event.contactEmail}
+                        </a>
+                      )}
+                      {event.contactPhone && (
+                        <a href={`tel:${event.contactPhone}`}>
+                          {event.contactPhone}
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                )}
               </ul>
               <ShareButton
                 title={event.title}
@@ -131,8 +163,10 @@ export default async function EventPage({ params }: EventPageProps) {
               Checkout and payment are not enabled in this product preview.
             </p>
             <p className="ticket-note">
-              From {lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)} ·
-              No account needed to attend
+              {lowestPrice === null
+                ? "Ticket options coming soon"
+                : `From ${lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)}`}{" "}
+              · No account needed to attend
             </p>
           </aside>
         </div>
@@ -164,6 +198,15 @@ function SparkIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2ZM19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z" />
+    </svg>
+  );
+}
+
+function ContactIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4 7 8 6 8-6" />
     </svg>
   );
 }

@@ -7,9 +7,10 @@ import { authClient } from "@/lib/auth/client";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
+  returnTo?: string;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, returnTo }: AuthFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           return;
         }
 
-        router.replace("/account");
+        router.replace(returnTo ?? "/account");
         router.refresh();
       } catch (error) {
         setErrorMessage(
@@ -100,7 +101,11 @@ export function AuthForm({ mode }: AuthFormProps) {
       </button>
       <p className="auth-switch">
         {isSignUp ? "Already have an account?" : "New to hadu?"}{" "}
-        <Link href={isSignUp ? "/auth/sign-in" : "/auth/sign-up"}>
+        <Link
+          href={`${isSignUp ? "/auth/sign-in" : "/auth/sign-up"}${
+            returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""
+          }`}
+        >
           {isSignUp ? "Sign in" : "Create an account"}
         </Link>
       </p>

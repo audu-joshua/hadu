@@ -131,8 +131,18 @@ export function SiteHeader() {
               id="organizer-submenu"
               aria-hidden={!organizerMenuOpen}
             >
-              <Link href="/#organisers">About organising on hadu.</Link>
               <AuthNavigation />
+              <Link
+                className="header-cta organizer-create-link"
+                href="/create-event"
+              >
+                Create event
+                <span className="header-cta-icon" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="M3 8h10M8 3l5 5-5 5" />
+                  </svg>
+                </span>
+              </Link>
             </div>
           </div>
           <div className="mobile-menu-footer" aria-hidden="true">

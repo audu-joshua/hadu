@@ -51,10 +51,15 @@ async function AccountDetails() {
       <div className="account-organizers">
         <h2>Organiser access</h2>
         {memberships.length === 0 ? (
-          <p>
-            No organiser access is assigned to this account yet. Organiser roles
-            are assigned by the hadu. team.
-          </p>
+          <>
+            <p>
+              Create an event to set up your organiser profile. New events stay
+              private until they are reviewed.
+            </p>
+            <Link className="button-primary" href="/create-event">
+              Create an event
+            </Link>
+          </>
         ) : (
           <ul>
             {memberships.map((membership) => (
