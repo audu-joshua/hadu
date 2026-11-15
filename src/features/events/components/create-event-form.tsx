@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { AppLoader } from "@/components/app-loader";
 import { EVENT_CATEGORIES, type EventCategory } from "@/features/events/types";
 import { getYolaDateKey } from "@/features/events/date-utils";
 import {
@@ -74,23 +75,55 @@ const emptySchedule: EventSchedule = {
 
 type CreateEventFormProps = {
   draftId?: string;
+  initialDraft?: CreateEventDraft;
+  closeHref?: string;
   onClose?: () => void;
 };
 
 export function CreateEventForm({
   draftId,
+  initialDraft,
+  closeHref,
   onClose,
 }: CreateEventFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [today] = useState(() => getYolaDateKey(new Date()));
-  const [details, setDetails] = useState<EventDetails>(emptyDetails);
-  const [schedule, setSchedule] = useState<EventSchedule>(emptySchedule);
-  const [ticketOptions, setTicketOptions] = useState<TicketFormValue[]>([
-    createTicketFormValue("ticket-1"),
-  ]);
+  const [details, setDetails] = useState<EventDetails>(() =>
+    initialDraft
+      ? {
+          title: initialDraft.title,
+          aboutEvent: initialDraft.aboutEvent,
+          category: initialDraft.category,
+          contactEmail: initialDraft.contactEmail,
+          contactPhone: initialDraft.contactPhone,
+        }
+      : emptyDetails,
+  );
+  const [schedule, setSchedule] = useState<EventSchedule>(() =>
+    initialDraft
+      ? {
+          startDate: initialDraft.startDate,
+          startTime: initialDraft.startTime,
+          endDate: initialDraft.endDate,
+          endTime: initialDraft.endTime,
+          venueName: initialDraft.venueName,
+          venueArea: initialDraft.venueArea,
+        }
+      : emptySchedule,
+  );
+  const [ticketOptions, setTicketOptions] = useState<TicketFormValue[]>(() =>
+    initialDraft?.ticketTypes?.length
+      ? initialDraft.ticketTypes.map((ticket, index) =>
+          toTicketFormValue(ticket, index),
+        )
+      : [createTicketFormValue("ticket-1")],
+  );
   const [posterFile, setPosterFile] = useState<File | null>(null);
-  const [posterPreview, setPosterPreview] = useState<string | null>(null);
+  const [posterPreview, setPosterPreview] = useState<string | null>(
+    initialDraft?.savedEvent?.posterImageUrl ?? null,
+  );
+  const [removeExistingPoster, setRemoveExistingPoster] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const posterPreviewRef = useRef<string | null>(null);
@@ -105,7 +138,7 @@ export function CreateEventForm({
   );
 
   useEffect(() => {
-    if (!draftId) {
+    if (!draftId || initialDraft) {
       return;
     }
 
@@ -171,7 +204,7 @@ export function CreateEventForm({
     return () => {
       cancelled = true;
     };
-  }, [draftId]);
+  }, [draftId, initialDraft]);
 
   function handleDetailsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -228,16 +261,43 @@ export function CreateEventForm({
     }
 
     const newDraftId = draftId ?? crypto.randomUUID();
-    const draft: CreateEventDraft = {
+    let draft: CreateEventDraft = {
       draftId: newDraftId,
       ...details,
       ...schedule,
       ticketTypes: validatedTickets,
+      ...(initialDraft?.savedEvent
+        ? { savedEvent: initialDraft.savedEvent }
+        : {}),
     };
     setIsSaving(true);
 
     try {
-      if (posterFile) {
+      if (draft.savedEvent) {
+        const requestBody = new FormData();
+        requestBody.append("event", JSON.stringify(draft));
+        if (posterFile) {
+          requestBody.append("poster", posterFile, posterFile.name);
+        }
+        if (removeExistingPoster) {
+          requestBody.append("removePoster", "true");
+        }
+
+        const response = await fetch(
+          `/api/v1/organizer/events/${encodeURIComponent(draft.savedEvent.id)}`,
+          { method: "PATCH", body: requestBody },
+        );
+        const result: unknown = await response.json();
+        if (!response.ok) {
+          throw new Error(getApiErrorMessage(result));
+        }
+
+        const savedEvent = parseSavedEvent(result);
+        if (!savedEvent) {
+          throw new Error("The event draft was not updated correctly.");
+        }
+        draft = { ...draft, savedEvent };
+      } else if (posterFile) {
         await saveEventPosterDraft(newDraftId, posterFile);
       }
       window.localStorage.setItem(
@@ -245,14 +305,12 @@ export function CreateEventForm({
         JSON.stringify(draft),
       );
       const reviewHref = `/create-event/review/${newDraftId}`;
-      if (onClose) {
-        router.push(reviewHref);
-      } else {
-        window.location.assign(reviewHref);
-      }
-    } catch {
+      router.push(reviewHref);
+    } catch (error) {
       setErrorMessage(
-        "We could not save this preview in your browser. Check your browser storage settings and try again.",
+        error instanceof Error
+          ? error.message
+          : "We could not save this preview. Please try again.",
       );
       setIsSaving(false);
     }
@@ -297,6 +355,7 @@ export function CreateEventForm({
     posterPreviewRef.current = previewUrl;
     setPosterPreview(previewUrl);
     setPosterFile(file);
+    setRemoveExistingPoster(false);
   }
 
   function clearPoster() {
@@ -306,12 +365,13 @@ export function CreateEventForm({
     }
     setPosterPreview(null);
     setPosterFile(null);
+    setRemoveExistingPoster(Boolean(initialDraft?.savedEvent?.posterImageUrl));
   }
 
   return (
     <div className="event-creator">
       <EventCreatorChrome
-        closeHref={onClose ? undefined : "/"}
+        closeHref={onClose ? undefined : closeHref ?? "/"}
         closeLabel="Close event creator"
         onClose={onClose}
         step={step}
@@ -792,8 +852,22 @@ export function CreateEventForm({
                   disabled={isSaving}
                   type="submit"
                 >
-                  {isSaving ? "Preparing preview…" : "Preview your event"}
-                  <ChevronRight />
+                  {isSaving ? (
+                    <>
+                      <AppLoader
+                        inline
+                        label="Preparing event preview"
+                        size="tiny"
+                        variant="dark"
+                      />
+                      Preparing preview…
+                    </>
+                  ) : (
+                    <>
+                      Preview your event
+                      <ChevronRight />
+                    </>
+                  )}
                 </button>
               </div>
             </form>
@@ -842,6 +916,55 @@ function toTicketFormValue(
     minPerOrder: String(ticket.minPerOrder),
     maxPerOrder: String(ticket.maxPerOrder),
   };
+}
+
+function parseSavedEvent(value: unknown): CreateEventDraft["savedEvent"] | null {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    typeof value.data !== "object" ||
+    value.data === null
+  ) {
+    return null;
+  }
+
+  const data = value.data;
+  if (
+    !("id" in data) ||
+    typeof data.id !== "string" ||
+    !("slug" in data) ||
+    typeof data.slug !== "string" ||
+    !("status" in data) ||
+    data.status !== "draft" ||
+    !("posterImageUrl" in data) ||
+    (typeof data.posterImageUrl !== "string" && data.posterImageUrl !== null)
+  ) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    slug: data.slug,
+    status: "draft",
+    posterImageUrl: data.posterImageUrl,
+  };
+}
+
+function getApiErrorMessage(value: unknown) {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "error" in value &&
+    typeof value.error === "object" &&
+    value.error !== null &&
+    "message" in value.error &&
+    typeof value.error.message === "string"
+  ) {
+    return value.error.message;
+  }
+
+  return "We could not update your event draft. Please try again.";
 }
 
 function validateTicketOptions(

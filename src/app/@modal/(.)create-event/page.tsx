@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AppLoader } from "@/components/app-loader";
 import { CreateEventModal } from "@/features/events/components/create-event-modal";
 
 type CreateEventModalPageProps = {
@@ -9,7 +10,16 @@ export default function CreateEventModalPage({
   searchParams,
 }: CreateEventModalPageProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <AppLoader
+          className="app-loader--overlay"
+          label="Opening event creator"
+          size="medium"
+          variant="dark"
+        />
+      }
+    >
       <CreateEventModalContent searchParams={searchParams} />
     </Suspense>
   );

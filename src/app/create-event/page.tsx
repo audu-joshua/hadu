@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AppLoader } from "@/components/app-loader";
 import { CreateEventForm } from "@/features/events/components/create-event-form";
 import { EventCreatorChrome } from "@/features/events/components/event-creator-chrome";
 
@@ -47,8 +48,11 @@ function CreateEventFallback() {
           backLabel="Back to events"
           step={1}
         />
-        <div className="event-creator-loading" role="status">
-          Preparing your event form…
+        <div aria-busy="true" className="event-creator-loading">
+          <AppLoader
+            label="Preparing your event form"
+            size="small"
+          />
         </div>
       </div>
     </main>

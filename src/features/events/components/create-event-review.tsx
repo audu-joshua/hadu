@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AppLoader } from "@/components/app-loader";
 import { authClient } from "@/lib/auth/client";
 import {
   formatEventDate,
@@ -151,9 +152,12 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
 
   if (storedDraft === SERVER_DRAFT_SNAPSHOT || sessionPending) {
     return (
-      <p className="account-loading" aria-live="polite">
-        Loading your event preview…
-      </p>
+      <main aria-busy="true" className="event-creator-shell">
+        <AppLoader
+          className="app-loader--fill"
+          label="Loading your event preview"
+        />
+      </main>
     );
   }
 
@@ -193,7 +197,7 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
       <EventCreatorChrome
         backHref={
           draft.savedEvent
-            ? "/account"
+            ? "/dashboard"
             : `/create-event?draft=${encodeURIComponent(draftId)}`
         }
         backLabel={draft.savedEvent ? "Back to your account" : "Edit event details"}
@@ -335,8 +339,8 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
                   Your event is attached to your organiser account. It will
                   stay private until it has been reviewed.
                 </p>
-                <Link className="button-secondary" href="/account">
-                  Go to your account
+                <Link className="button-secondary" href="/dashboard">
+                  Go to your dashboard
                 </Link>
               </>
             ) : session?.user ? (
@@ -352,7 +356,19 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
                   onClick={saveDraft}
                   type="button"
                 >
-                  {saving ? "Saving draft…" : "Save event draft"}
+                  {saving ? (
+                    <>
+                      <AppLoader
+                        inline
+                        label="Saving event draft"
+                        size="tiny"
+                        variant="dark"
+                      />
+                      Saving draft…
+                    </>
+                  ) : (
+                    "Save event draft"
+                  )}
                 </button>
               </>
             ) : (
