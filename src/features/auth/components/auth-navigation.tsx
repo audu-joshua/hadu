@@ -26,8 +26,8 @@ export function AuthNavigation() {
   }
 
   return (
-    <Link className="header-account-link" href="/account">
-      Account
+    <Link className="header-account-link" href="/dashboard">
+      Dashboard
     </Link>
   );
 }

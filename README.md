@@ -30,6 +30,12 @@ Open [http://localhost:3000](http://localhost:3000).
 - Event, organiser, and ticket-type records are stored in Neon Postgres.
 - Neon Managed Better Auth provides email/password accounts and sessions.
 - Organiser access uses operator-assigned `owner`, `admin`, and `staff` roles.
+- The protected, mobile-responsive `/dashboard` shows an organiser's events,
+  draft statuses, and ticket capacity; owners and admins can edit private drafts.
+- Its pricing sheet presents a 5% flat fee on paid tickets, with no fixed
+  per-ticket charge; free events are ₦0, with no subscription or setup fees.
+- The public `/pricing` page explains the planned rate and includes a revenue
+  calculator; checkout and fee collection are not live yet.
 - Sample event data is clearly labeled in the UI and API. Organisers can
   configure ticket pricing and inventory; checkout and payment verification are
   not enabled yet.
@@ -39,7 +45,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ```text
 src/
   app/                      Next.js pages and versioned API route handlers
-  components/               Shared site chrome
+  components/               Shared UI, including the centralized AppLoader
   features/events/           Event UI, presentation types, and date helpers
   features/auth/             Account forms and signed-in UI
   server/events/             Event service, database repository, and seed data
@@ -55,6 +61,10 @@ Demo events remain seed input only; the app does not silently fall back to
 in-memory data if the database is unavailable. Keep payment verification,
 inventory holds, ticket issuance, and check-in authoritative on the server so
 web and Android clients can share the same rules.
+
+Use [`src/components/app-loader.tsx`](./src/components/app-loader.tsx) for
+page, section, and inline loading states. Select its dark variant only on dark
+surfaces so loading feedback stays consistent across the app.
 
 ## API contract
 
@@ -93,9 +103,12 @@ and ticket types.
 
 The app uses Neon Managed Better Auth; passwords and sessions are managed by
 Neon, not stored in the application schema. `/auth/sign-up` and
-`/auth/sign-in` provide email/password account flows. `/account` is a temporary
-welcome page that displays the signed-in email and links back to an event draft;
-the organizer dashboard will be built later.
+`/auth/sign-in` provide email/password account flows and send authenticated
+users directly to `/dashboard`. The protected dashboard lists events for
+organizer owners and admins; event submission for review and a platform-admin
+console are not implemented yet. Its pricing sheet displays the initial
+5%-per-paid-ticket model, but checkout and fee collection are not live yet.
+`/account` redirects to the dashboard.
 
 `neon.ts` enables Auth. The development branch must be provisioned with
 `neon deploy` before running the app; the CLI pulls `NEON_AUTH_BASE_URL` and
@@ -113,15 +126,16 @@ The draft is saved in that browser so organisers can finish the event before
 signing up or signing in. Saving it to an account creates an unverified
 organiser profile and an `owner` membership; the event and its ticket types
 stay private as a `draft` until it is reviewed. Pre-sign-up drafts are
-browser-local and are not available on another device. Event editing and
-submission for review are not implemented yet.
+browser-local and are not available on another device. Saved private drafts
+can be edited from the organizer dashboard; submission for review is not
+implemented yet.
 
 Organiser membership is stored separately from authentication with the roles
 `owner`, `admin`, and `staff`. Creating a draft can only create an `owner`
-membership for the signed-in user and a new organiser profile. Admin and staff
-memberships are assigned by an operator; there is no public endpoint to grant
-those roles. To grant a role on a development branch, use the account ID shown
-on `/account`:
+membership for the signed-in user and a new organiser profile. Organizer
+`admin` and `staff` memberships are assigned by an operator; there is no public
+endpoint to grant those roles. To grant a role on a development branch, use the
+user ID returned by an authenticated `GET /api/v1/me` request:
 
 ```bash
 npm run db:grant-organizer-role -- <organizer-slug> <user-id> <owner|admin|staff>

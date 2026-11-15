@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { AppLoader } from "@/components/app-loader";
 import { authClient } from "@/lib/auth/client";
 
 type AuthFormProps = {
@@ -101,8 +102,8 @@ export function AuthForm({ mode, returnTo }: AuthFormProps) {
         }
 
         const destination = returnTo
-          ? `/account?continueTo=${encodeURIComponent(returnTo)}`
-          : "/account";
+          ? `/dashboard?continueTo=${encodeURIComponent(returnTo)}`
+          : "/dashboard";
         router.replace(destination);
         router.refresh();
       } catch (error) {
@@ -223,9 +224,17 @@ export function AuthForm({ mode, returnTo }: AuthFormProps) {
       )}
       <button className="button-primary auth-submit" disabled={pending}>
         {pending
-          ? isSignUp
-            ? "Creating account..."
-            : "Signing in..."
+          ? (
+            <>
+              <AppLoader
+                inline
+                label={isSignUp ? "Creating account" : "Signing in"}
+                size="tiny"
+                variant="dark"
+              />
+              {isSignUp ? "Creating account..." : "Signing in..."}
+            </>
+          )
           : isSignUp
             ? "Create account"
             : "Sign in"}

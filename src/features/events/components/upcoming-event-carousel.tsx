@@ -1,0 +1,173 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { AppLoader } from "@/components/app-loader";
+import { formatEventDate, formatNaira } from "@/features/events/date-utils";
+import type { EventRecord } from "@/features/events/types";
+
+export function UpcomingEventCarousel({
+  events,
+  loading = false,
+}: {
+  events: EventRecord[];
+  loading?: boolean;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  function scrollToSlide(index: number) {
+    const track = trackRef.current;
+    if (!track) {
+      return;
+    }
+
+    track.scrollTo({
+      left: track.clientWidth * index,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
+
+  if (events.length === 0) {
+    return (
+      <div className="hero-event-empty">
+        {loading && (
+          <AppLoader
+            className="hero-event-loader"
+            label="Finding upcoming events"
+            size="small"
+            variant="dark"
+          />
+        )}
+        <span>Upcoming events</span>
+        <strong>
+          {loading
+            ? "Finding events worth getting out for…"
+            : "Your next event could be featured here."}
+        </strong>
+        {!loading && (
+          <Link href="/create-event">Create an event</Link>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="hero-event-carousel">
+      <div
+        aria-label="Upcoming events"
+        aria-roledescription="carousel"
+        className="hero-event-track"
+        onScroll={(event) => {
+          const track = event.currentTarget;
+          if (track.clientWidth === 0) {
+            return;
+          }
+          const index = Math.min(
+            events.length - 1,
+            Math.round(track.scrollLeft / track.clientWidth),
+          );
+          setActiveIndex((current) => (current === index ? current : index));
+        }}
+        ref={trackRef}
+        role="region"
+      >
+        {events.map((event, index) => {
+          const lowestPrice = event.ticketTypes.length
+            ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
+            : null;
+
+          return (
+            <Link
+              aria-label={`View ${event.title} event`}
+              aria-roledescription="slide"
+              className={`hero-event-slide poster-${event.posterTheme}`}
+              href={`/events/${event.slug}`}
+              key={event.id}
+            >
+              {event.posterImageUrl && (
+                <Image
+                  alt=""
+                  className="hero-event-image"
+                  fill
+                  priority={index === 0}
+                  sizes="(max-width: 720px) 90vw, 440px"
+                  src={event.posterImageUrl}
+                  unoptimized
+                />
+              )}
+              <span aria-hidden="true" className="hero-event-scrim" />
+              <div className="hero-event-content">
+                <span className="hero-event-meta">
+                  <span>{event.category}</span>
+                  <span>{formatEventDate(event.startsAt)}</span>
+                </span>
+                <strong className="hero-event-title">{event.title}</strong>
+                <span className="hero-event-venue">
+                  {event.venue.area}, Yola
+                  <span aria-hidden="true"> · </span>
+                  {lowestPrice === null
+                    ? "Tickets coming soon"
+                    : lowestPrice === 0
+                      ? "Free"
+                      : `From ${formatNaira(lowestPrice)}`}
+                </span>
+              </div>
+              <span aria-hidden="true" className="hero-event-arrow">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M4 10h12M10 4l6 6-6 6" />
+                </svg>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {events.length > 1 && (
+        <div className="hero-event-controls">
+          <div className="hero-event-dots" aria-label="Choose an event">
+            {events.map((event, index) => (
+              <button
+                aria-current={index === activeIndex ? "true" : undefined}
+                aria-label={`Show event ${index + 1}: ${event.title}`}
+                className={`hero-event-dot${index === activeIndex ? " is-active" : ""}`}
+                key={event.id}
+                onClick={() => scrollToSlide(index)}
+                type="button"
+              />
+            ))}
+          </div>
+          <div className="hero-event-arrows">
+            <button
+              aria-label="Previous event"
+              onClick={() =>
+                scrollToSlide(
+                  activeIndex === 0 ? events.length - 1 : activeIndex - 1,
+                )
+              }
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M16 10H4m6 6-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              aria-label="Next event"
+              onClick={() =>
+                scrollToSlide((activeIndex + 1) % events.length)
+              }
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M4 10h12m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

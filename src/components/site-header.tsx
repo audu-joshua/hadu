@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthNavigation } from "@/features/auth/components/auth-navigation";
+import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
 import { HaduWordmark } from "./hadu-wordmark";
 
 export function SiteHeader() {
@@ -12,7 +13,7 @@ export function SiteHeader() {
   const [organizerMenuOpen, setOrganizerMenuOpen] = useState(false);
 
   useEffect(() => {
-    const hero = document.querySelector(".hero-wrap");
+    const hero = document.querySelector(".hero-wrap, .pricing-hero");
     if (!(hero instanceof HTMLElement)) {
       return;
     }
@@ -88,10 +89,9 @@ export function SiteHeader() {
           <Link className="nav-link" href="/#events">
             Explore
           </Link>
+          <PricingMenuItem className="nav-link">Pricing</PricingMenuItem>
           <div
             className="organizer-menu"
-            onMouseEnter={() => setOrganizerMenuOpen(true)}
-            onMouseLeave={() => setOrganizerMenuOpen(false)}
             onBlur={(event) => {
               if (
                 !(event.relatedTarget instanceof Node) ||
@@ -114,7 +114,6 @@ export function SiteHeader() {
               aria-expanded={organizerMenuOpen}
               aria-controls="organizer-submenu"
               onClick={() => setOrganizerMenuOpen((open) => !open)}
-              onFocus={() => setOrganizerMenuOpen(true)}
             >
               For organisers
               <svg
@@ -190,11 +189,8 @@ export function SiteHeader() {
           aria-expanded={menuOpen}
           aria-controls="main-navigation"
           onClick={() => {
-            setMenuOpen((open) => {
-              const nextOpen = !open;
-              setOrganizerMenuOpen(nextOpen);
-              return nextOpen;
-            });
+            setMenuOpen((open) => !open);
+            setOrganizerMenuOpen(false);
           }}
         >
           <span />

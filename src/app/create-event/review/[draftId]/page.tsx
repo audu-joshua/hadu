@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AppLoader } from "@/components/app-loader";
 import { CreateEventReview } from "@/features/events/components/create-event-review";
 
 type CreateEventReviewPageProps = {
@@ -41,10 +42,11 @@ async function CreateEventReviewContent({
 
 function ReviewLoading() {
   return (
-    <main className="event-creator-shell">
-      <p className="account-loading" aria-live="polite">
-        Preparing your event preview…
-      </p>
+    <main aria-busy="true" className="event-creator-shell">
+      <AppLoader
+        className="app-loader--fill"
+        label="Preparing your event preview"
+      />
     </main>
   );
 }

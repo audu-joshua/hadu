@@ -117,26 +117,9 @@ export async function createEvent(request: Request) {
 
   const posterFile: File | null =
     posterValue instanceof File ? posterValue : null;
-  if (posterFile) {
-    if (
-      posterFile.size === 0 ||
-      posterFile.size > MAX_POSTER_SIZE ||
-      !allowedPosterTypes.includes(posterFile.type)
-    ) {
-      return apiError(
-        400,
-        "INVALID_POSTER",
-        "Choose a JPG, PNG, or WebP image smaller than 4 MB.",
-      );
-    }
-
-    if (!(await hasSupportedImageSignature(posterFile))) {
-      return apiError(
-        400,
-        "INVALID_POSTER",
-        "The selected file is not a supported image.",
-      );
-    }
+  const posterError = posterFile ? await validatePosterFile(posterFile) : null;
+  if (posterError) {
+    return apiError(400, "INVALID_POSTER", posterError);
   }
 
   const database = getDatabase();
@@ -301,6 +284,232 @@ export async function createEvent(request: Request) {
     },
     { status: 201 },
   );
+}
+
+export async function updateEventDraft(request: Request, eventId: string) {
+  const user = await getRequestUser(request);
+  if (!user) {
+    return apiError(401, "UNAUTHORIZED", "Sign in to update this event draft.");
+  }
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof SyntaxError) {
+      return apiError(400, "INVALID_FORM", "The event details could not be read.");
+    }
+
+    throw error;
+  }
+
+  const eventValue = formData.get("event");
+  if (typeof eventValue !== "string") {
+    return apiError(400, "INVALID_EVENT", "Add your event details and try again.");
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(eventValue);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return apiError(400, "INVALID_JSON", "The event details are not valid JSON.");
+    }
+
+    throw error;
+  }
+
+  const payload = parseCreateEventPayload(body);
+  if (!payload) {
+    return apiError(
+      400,
+      "INVALID_EVENT",
+      "Check the event details and make sure all required fields are valid.",
+    );
+  }
+
+  const startsAt = parseYolaDateTime(payload.startDate, payload.startTime);
+  const endsAt =
+    payload.endDate && payload.endTime
+      ? parseYolaDateTime(payload.endDate, payload.endTime)
+      : null;
+  if (!startsAt || (payload.endDate && !endsAt) || startsAt <= new Date()) {
+    return apiError(
+      400,
+      "INVALID_EVENT_DATE",
+      "Choose a valid event date and a start time in the future.",
+    );
+  }
+
+  if (endsAt && endsAt <= startsAt) {
+    return apiError(
+      400,
+      "INVALID_EVENT_DATE",
+      "The event end time must be after its start time.",
+    );
+  }
+
+  const posterValue = formData.get("poster");
+  if (posterValue !== null && !(posterValue instanceof File)) {
+    return apiError(400, "INVALID_POSTER", "Choose a valid event image.");
+  }
+  const posterFile = posterValue instanceof File ? posterValue : null;
+  const posterError = posterFile ? await validatePosterFile(posterFile) : null;
+  if (posterError) {
+    return apiError(400, "INVALID_POSTER", posterError);
+  }
+
+  const removePosterValue = formData.get("removePoster");
+  if (
+    removePosterValue !== null &&
+    removePosterValue !== "true" &&
+    removePosterValue !== "false"
+  ) {
+    return apiError(400, "INVALID_POSTER", "The image removal request is invalid.");
+  }
+  const removePoster = removePosterValue === "true";
+  if (removePoster && posterFile) {
+    return apiError(
+      400,
+      "INVALID_POSTER",
+      "Choose a new image or remove the current image, not both.",
+    );
+  }
+
+  const database = getDatabase();
+  const [existingEvent] = await database
+    .select({
+      id: events.id,
+      slug: events.slug,
+      posterImageKey: events.posterImageKey,
+    })
+    .from(events)
+    .innerJoin(
+      organizerMembers,
+      eq(organizerMembers.organizerId, events.organizerId),
+    )
+    .where(
+      and(
+        eq(events.id, eventId),
+        eq(events.status, "draft"),
+        eq(organizerMembers.userId, user.id),
+        inArray(organizerMembers.role, ["owner", "admin"]),
+      ),
+    )
+    .limit(1);
+
+  if (!existingEvent) {
+    return apiError(
+      404,
+      "EVENT_NOT_FOUND",
+      "This event draft was not found or you do not have permission to edit it.",
+    );
+  }
+
+  if (!existingEvent.slug.endsWith(payload.draftId)) {
+    return apiError(400, "INVALID_EVENT", "This event draft identifier is invalid.");
+  }
+
+  let uploadedPoster: { key: string; url: string } | null = null;
+  if (posterFile) {
+    try {
+      uploadedPoster = await uploadEventPoster(
+        user.id,
+        payload.draftId,
+        posterFile.type,
+        new Uint8Array(await posterFile.arrayBuffer()),
+      );
+    } catch {
+      return apiError(
+        502,
+        "POSTER_UPLOAD_FAILED",
+        "We could not upload your event image. Your current draft was not changed.",
+      );
+    }
+  }
+
+  const posterImageKey = uploadedPoster?.key ??
+    (removePoster ? null : existingEvent.posterImageKey);
+  try {
+    await database.transaction(async (transaction) => {
+      await transaction
+        .update(events)
+        .set({
+          title: payload.title,
+          summary: payload.aboutEvent.slice(0, 280),
+          description: payload.aboutEvent,
+          category: payload.category,
+          startsAt,
+          endsAt,
+          contactEmail: payload.contactEmail,
+          contactPhone: payload.contactPhone,
+          venueName: payload.venueName,
+          venueArea: payload.venueArea,
+          posterImageKey,
+          posterEyebrow: payload.category,
+          posterTitle: getPosterTitle(payload.title),
+          updatedAt: new Date(),
+        })
+        .where(eq(events.id, eventId));
+
+      await transaction.delete(ticketTypes).where(eq(ticketTypes.eventId, eventId));
+      await transaction.insert(ticketTypes).values(
+        payload.ticketTypes.map((ticket) => ({
+          eventId,
+          name: ticket.name,
+          priceNgn: ticket.priceNgn,
+          quantity: ticket.quantity,
+          salesStartAt: ticket.salesStartAt,
+          salesEndAt: ticket.salesEndAt,
+          minPerOrder: ticket.minPerOrder,
+          maxPerOrder: ticket.maxPerOrder,
+        })),
+      );
+    });
+  } catch {
+    if (uploadedPoster) {
+      try {
+        await deleteEventPoster(uploadedPoster.key);
+      } catch {
+        return apiError(
+          500,
+          "EVENT_UPDATE_FAILED",
+          "The draft could not be updated and its uploaded image could not be cleaned up. Please contact support before retrying.",
+        );
+      }
+    }
+
+    return apiError(
+      500,
+      "EVENT_UPDATE_FAILED",
+      "We could not update your event draft. Your previous draft is unchanged.",
+    );
+  }
+
+  if (
+    existingEvent.posterImageKey &&
+    (uploadedPoster || removePoster)
+  ) {
+    try {
+      await deleteEventPoster(existingEvent.posterImageKey);
+    } catch {
+      return apiError(
+        500,
+        "POSTER_CLEANUP_FAILED",
+        "Your event details were updated, but the previous image could not be removed. Contact support before retrying.",
+      );
+    }
+  }
+
+  return Response.json({
+    data: {
+      id: existingEvent.id,
+      slug: existingEvent.slug,
+      status: "draft",
+      posterImageUrl: posterImageKey ? getEventPosterUrl(posterImageKey) : null,
+    },
+    meta: { version: "v1" },
+  });
 }
 
 function parseCreateEventPayload(value: unknown): CreateEventPayload | null {
@@ -470,6 +679,22 @@ async function hasSupportedImageSignature(file: File) {
     String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
     String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
   );
+}
+
+async function validatePosterFile(file: File) {
+  if (
+    file.size === 0 ||
+    file.size > MAX_POSTER_SIZE ||
+    !allowedPosterTypes.includes(file.type)
+  ) {
+    return "Choose a JPG, PNG, or WebP image smaller than 4 MB.";
+  }
+
+  if (!(await hasSupportedImageSignature(file))) {
+    return "The selected file is not a supported image.";
+  }
+
+  return null;
 }
 
 function isText(

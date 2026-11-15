@@ -4,6 +4,7 @@ export default auth.middleware({
   loginUrl: "/auth/sign-in",
   publicRoutes: [
     "/",
+    "/pricing",
     "/events",
     "/create-event",
     "/api/v1/events",
