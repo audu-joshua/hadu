@@ -13,7 +13,7 @@ export function SiteHeader() {
   const [organizerMenuOpen, setOrganizerMenuOpen] = useState(false);
 
   useEffect(() => {
-    const hero = document.querySelector(".hero-wrap");
+    const hero = document.querySelector(".hero-wrap, .pricing-hero");
     if (!(hero instanceof HTMLElement)) {
       return;
     }
