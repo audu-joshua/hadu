@@ -178,9 +178,10 @@ The app sends branded transactional email through Resend. Set
 `https://hadu.com.ng`).
 
 The Neon Auth webhook at `/api/webhooks/neon-auth` verifies Neon signatures and
-sends welcome and OTP emails. After deploying the endpoint to a public HTTPS
-URL, configure the webhook separately for each Neon branch with the
-`user.created` and `send.otp` events. Keep `send.otp` disabled until
+sends OTP emails. The welcome email is triggered after the signed-in user has
+successfully verified their email. After deploying the endpoint to a public HTTPS
+URL, configure the `send.otp` webhook separately for each Neon branch. Keep it
+disabled until
 `RESEND_API_KEY` and the verified sender are present in that deployment.
 Enable sign-up email verification with verification codes on the same Neon
 branch to enforce verification for new accounts. Until the webhook is

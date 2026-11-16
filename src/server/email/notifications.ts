@@ -17,7 +17,7 @@ const adminEmail = () =>
 export async function sendWelcomeEmail(
   email: string,
   name: string | undefined,
-  eventId: string,
+  userId: string,
 ) {
   const appUrl = getPublicAppUrl();
   const greeting = name?.trim()
@@ -31,7 +31,7 @@ export async function sendWelcomeEmail(
     to: email,
     subject: "Welcome to hadu.",
     html: renderEmailLayout("Welcome to hadu.", content),
-    idempotencyKey: `welcome-${eventId}`,
+    idempotencyKey: `welcome-${userId}`,
   });
 }
 

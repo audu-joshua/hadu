@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { ButtonSpinner } from "@/components/button-spinner";
 import { authClient } from "@/lib/auth/client";
 
@@ -33,6 +33,10 @@ export function AuthForm({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [email, setEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [otpDigits, setOtpDigits] = useState<string[]>(() =>
+    Array.from({ length: 6 }, () => ""),
+  );
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const isSignUp = mode === "sign-up";
 
   function getFieldError(name: AuthFieldName, value: string) {
@@ -86,8 +90,99 @@ export function AuthForm({
   function setAuxiliaryStep(nextStep: AuthStep) {
     setErrorMessage(null);
     setNotice(null);
+    setOtpDigits(Array.from({ length: 6 }, () => ""));
     setStep(nextStep);
     onAuxiliaryFlowChange(nextStep !== "credentials");
+  }
+
+  function updateOtpDigit(index: number, value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 6);
+    if (digits.length > 1) {
+      const nextDigits = Array.from({ length: 6 }, (_, digitIndex) =>
+        digits[digitIndex] ?? "",
+      );
+      setOtpDigits(nextDigits);
+      otpInputRefs.current[Math.min(digits.length, 5)]?.focus();
+      return;
+    }
+
+    const nextDigits = [...otpDigits];
+    nextDigits[index] = digits;
+    setOtpDigits(nextDigits);
+    if (digits && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleOtpPaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    const digits = event.clipboardData.getData("text").replace(/\D/g, "");
+    if (!digits) {
+      return;
+    }
+
+    event.preventDefault();
+    const nextDigits = Array.from({ length: 6 }, (_, index) =>
+      digits[index] ?? "",
+    );
+    setOtpDigits(nextDigits);
+    otpInputRefs.current[Math.min(digits.length, 5)]?.focus();
+  }
+
+  function handleOtpKeyDown(
+    index: number,
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) {
+    if (event.key === "Backspace" && !otpDigits[index] && index > 0) {
+      const nextDigits = [...otpDigits];
+      nextDigits[index - 1] = "";
+      setOtpDigits(nextDigits);
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  }
+
+  function renderOtpInputs(label: string) {
+    return (
+      <fieldset className="auth-otp-fieldset">
+        <legend>{label}</legend>
+        <div
+          aria-label={`Six-digit ${label.toLowerCase()}`}
+          className="auth-otp-inputs"
+          role="group"
+        >
+          {otpDigits.map((digit, index) => (
+            <input
+              aria-label={`Digit ${index + 1} of 6`}
+              autoComplete={index === 0 ? "one-time-code" : "off"}
+              className="auth-otp-digit"
+              inputMode="numeric"
+              key={index}
+              maxLength={index === 0 ? 6 : 1}
+              onChange={(event) =>
+                updateOtpDigit(index, event.currentTarget.value)
+              }
+              onKeyDown={(event) => handleOtpKeyDown(index, event)}
+              onPaste={handleOtpPaste}
+              ref={(element) => {
+                otpInputRefs.current[index] = element;
+              }}
+              type="text"
+              value={digit}
+            />
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+
+  async function sendVerifiedWelcomeEmail() {
+    try {
+      const response = await fetch("/api/v1/me/welcome", { method: "POST" });
+      if (!response.ok) {
+        throw new Error(`Welcome email request failed with status ${response.status}.`);
+      }
+    } catch (error) {
+      console.error("Could not request the verified-account welcome email.", error);
+    }
   }
 
   function navigateAfterAuthentication() {
@@ -185,8 +280,7 @@ export function AuthForm({
   function handleVerificationSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
-    const formData = new FormData(event.currentTarget);
-    const otp = String(formData.get("otp") ?? "").trim();
+    const otp = otpDigits.join("");
     if (!/^\d{6}$/.test(otp)) {
       setErrorMessage("Enter the six-digit code from your email.");
       return;
@@ -205,6 +299,13 @@ export function AuthForm({
           return;
         }
 
+        const session = await authClient.getSession();
+        if (session.data?.user?.emailVerified) {
+          await sendVerifiedWelcomeEmail();
+          navigateAfterAuthentication();
+          return;
+        }
+
         const signIn = await authClient.signIn.email({
           email,
           password: signupPassword,
@@ -215,6 +316,7 @@ export function AuthForm({
           return;
         }
 
+        await sendVerifiedWelcomeEmail();
         navigateAfterAuthentication();
       } catch (error) {
         setErrorMessage(
@@ -297,7 +399,7 @@ export function AuthForm({
     event.preventDefault();
     setErrorMessage(null);
     const formData = new FormData(event.currentTarget);
-    const otp = String(formData.get("otp") ?? "").trim();
+    const otp = otpDigits.join("");
     const password = String(formData.get("password") ?? "");
     const passwordError = getFieldError("password", password);
     if (!/^\d{6}$/.test(otp)) {
@@ -354,22 +456,16 @@ export function AuthForm({
 
   if (step === "verify-sign-up") {
     return (
-      <form className="auth-form" noValidate onSubmit={handleVerificationSubmit}>
+      <form
+        autoComplete="off"
+        className="auth-form"
+        noValidate
+        onSubmit={handleVerificationSubmit}
+      >
         <p className="auth-flow-copy">
           Enter the six-digit code we sent to <strong>{email}</strong>.
         </p>
-        <label>
-          <span>Verification code</span>
-          <input
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            maxLength={6}
-            name="otp"
-            pattern="[0-9]{6}"
-            required
-            type="text"
-          />
-        </label>
+        {renderOtpInputs("Verification code")}
         {renderFeedback()}
         <button className="button-primary auth-submit" disabled={pending}>
           {pending ? <ButtonSpinner label="Verifying email" /> : "Verify email"}
@@ -405,7 +501,10 @@ export function AuthForm({
             maxLength={254}
             name="email"
             onBlur={(event) => setFieldError("email", event.currentTarget.value)}
-            onChange={(event) => updateFieldError("email", event.currentTarget.value)}
+            onChange={(event) => {
+              setEmail(event.currentTarget.value);
+              updateFieldError("email", event.currentTarget.value);
+            }}
             required
             type="email"
             value={email}
@@ -433,23 +532,17 @@ export function AuthForm({
 
   if (step === "reset-password") {
     return (
-      <form className="auth-form" noValidate onSubmit={handlePasswordReset}>
+      <form
+        autoComplete="off"
+        className="auth-form"
+        noValidate
+        onSubmit={handlePasswordReset}
+      >
         <p className="auth-flow-copy">
           Enter the reset code sent to <strong>{email}</strong> and choose a new
           password.
         </p>
-        <label>
-          <span>Reset code</span>
-          <input
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            maxLength={6}
-            name="otp"
-            pattern="[0-9]{6}"
-            required
-            type="text"
-          />
-        </label>
+        {renderOtpInputs("Reset code")}
         <label>
           <span>New password</span>
           <input
