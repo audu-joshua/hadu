@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { EventPoster } from "@/features/events/components/event-poster";
 import { ShareButton } from "@/features/events/components/share-button";
+import { TicketCheckout } from "@/features/events/components/ticket-checkout";
 import {
   formatEventDate,
   formatEventTime,
@@ -51,14 +52,19 @@ export default async function EventPage({ params }: EventPageProps) {
 
   return (
     <>
-      <div className="preview-note">
-        <span aria-hidden="true" />
-        Preview mode — this is a sample event, not a live listing.
-      </div>
+      {event.isDemo && (
+        <div className="preview-note">
+          <span aria-hidden="true" />
+          Preview mode — this is a sample event, not a live listing.
+        </div>
+      )}
       <SiteHeader />
       <main className="event-detail">
         <Link className="back-link" href="/">
-          <span aria-hidden="true">←</span> Back to events
+          <span aria-hidden="true" className="back-link-icon">
+            <ChevronLeftIcon />
+          </span>
+          Back to events
         </Link>
         <div className="detail-layout">
           <div>
@@ -66,7 +72,7 @@ export default async function EventPage({ params }: EventPageProps) {
             <div className="detail-content">
               <p className="event-card-meta">
                 <span>{event.category}</span>
-                <span>Sample event</span>
+                <span>{event.isDemo ? "Sample event" : "Live event"}</span>
               </p>
               <h1>{event.title}</h1>
               <p className="detail-summary">{event.description}</p>
@@ -106,30 +112,36 @@ export default async function EventPage({ params }: EventPageProps) {
                 </li>
                 <li className="detail-fact">
                   <span className="fact-icon" aria-hidden="true">
-                    <SparkIcon />
+                    <PersonIcon />
                   </span>
                   <div>
                     <span>Hosted by</span>
                     <strong>{event.organizerName}</strong>
                   </div>
                 </li>
-                {(event.contactEmail || event.contactPhone) && (
+                {event.contactEmail && (
                   <li className="detail-fact">
                     <span className="fact-icon" aria-hidden="true">
-                      <ContactIcon />
+                      <MailIcon />
                     </span>
                     <div>
-                      <span>Contact</span>
-                      {event.contactEmail && (
-                        <a href={`mailto:${event.contactEmail}`}>
-                          {event.contactEmail}
-                        </a>
-                      )}
-                      {event.contactPhone && (
-                        <a href={`tel:${event.contactPhone}`}>
-                          {event.contactPhone}
-                        </a>
-                      )}
+                      <span>Contact email</span>
+                      <a href={`mailto:${event.contactEmail}`}>
+                        {event.contactEmail}
+                      </a>
+                    </div>
+                  </li>
+                )}
+                {event.contactPhone && (
+                  <li className="detail-fact">
+                    <span className="fact-icon" aria-hidden="true">
+                      <PhoneIcon />
+                    </span>
+                    <div>
+                      <span>Contact phone</span>
+                      <a href={`tel:${event.contactPhone}`}>
+                        {event.contactPhone}
+                      </a>
                     </div>
                   </li>
                 )}
@@ -144,30 +156,44 @@ export default async function EventPage({ params }: EventPageProps) {
           <aside className="ticket-panel" aria-label="Ticket options">
             <div className="ticket-panel-top">
               <strong>Tickets</strong>
-              <span>Sample prices</span>
+              <span>{event.isDemo ? "Sample prices" : "Secure checkout"}</span>
             </div>
-            <ul className="ticket-types">
-              {event.ticketTypes.map((ticket) => (
-                <li key={ticket.name}>
-                  <span>{ticket.name}</span>
-                  <strong>
-                    {ticket.price === 0 ? "Free" : formatNaira(ticket.price)}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-            <button className="button-primary" disabled type="button">
-              Ticket sales are not open yet
-            </button>
-            <p className="ticket-note">
-              Checkout and payment are not enabled in this product preview.
-            </p>
-            <p className="ticket-note">
-              {lowestPrice === null
-                ? "Ticket options coming soon"
-                : `From ${lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)}`}{" "}
-              · No account needed to attend
-            </p>
+            {event.isDemo ? (
+              <>
+                <ul className="ticket-types">
+                  {event.ticketTypes.map((ticket) => (
+                    <li key={ticket.name}>
+                      <span>{ticket.name}</span>
+                      <strong>
+                        {ticket.price === 0
+                          ? "Free"
+                          : formatNaira(ticket.price)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+                <button className="button-primary" disabled type="button">
+                  Ticket sales are not open yet
+                </button>
+                <p className="ticket-note">
+                  Checkout and payment are not enabled for sample events.
+                </p>
+                <p className="ticket-note">
+                  {lowestPrice === null
+                    ? "Ticket options coming soon"
+                    : `From ${
+                        lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)
+                      }`}{" "}
+                  · No account needed to attend
+                </p>
+              </>
+            ) : (
+              <TicketCheckout
+                eventId={event.id}
+                payoutReady={event.payoutReady}
+                ticketTypes={event.ticketTypes}
+              />
+            )}
           </aside>
         </div>
       </main>
@@ -194,19 +220,36 @@ function LocationIcon() {
   );
 }
 
-function SparkIcon() {
+function PersonIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path d="m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2ZM19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z" />
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
     </svg>
   );
 }
 
-function ContactIcon() {
+function MailIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <rect x="3" y="5" width="18" height="14" rx="2.5" />
       <path d="m4 7 8 6 8-6" />
+    </svg>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M7.2 3.5H5a2 2 0 0 0-2 2c0 8.6 7 15.5 15.5 15.5a2 2 0 0 0 2-2v-2.2l-4.1-1.5-2 2a13.6 13.6 0 0 1-6.7-6.7l2-2-1.5-4.1Z" />
+    </svg>
+  );
+}
+
+function ChevronLeftIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="m12.5 4.5-5.5 5.5 5.5 5.5" />
     </svg>
   );
 }

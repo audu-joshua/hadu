@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed:dev": "tsx scripts/seed-dev.ts",
-    "db:grant-organizer-role": "tsx scripts/grant-organizer-role.ts"
+    "db:grant-organizer-role": "tsx scripts/grant-organizer-role.ts",
+    "db:grant-platform-admin": "tsx scripts/grant-platform-admin.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",
@@ -22,14 +23,17 @@
     "drizzle-orm": "^0.45.4",
     "jose": "^6.2.17",
     "next": "16.4.6",
+    "qrcode.react": "^4.2.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@next/env": "^16.4.6",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",

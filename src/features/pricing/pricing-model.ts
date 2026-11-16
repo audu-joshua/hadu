@@ -19,6 +19,10 @@ export function getPricingEstimate(ticketPriceNgn: number, ticketCount: number) 
   };
 }
 
+export function calculatePlatformFeeKobo(ticketAmountKobo: number) {
+  return Math.round((ticketAmountKobo * PLATFORM_FEE_PERCENT) / 100);
+}
+
 export function formatNaira(amountNgn: number) {
   return nairaFormatter.format(amountNgn);
 }
