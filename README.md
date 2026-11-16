@@ -129,11 +129,13 @@ npm run db:migrate
 npm run db:seed:dev
 ```
 
-Migration, seed, and role assignment commands refuse to run except on the
-`dev` or `auth-dev` branch. Generate new SQL migrations after editing
+Seed and role-assignment commands refuse to run except on the `dev` or
+`auth-dev` branch. Database migrations are restricted to those branches by
+default; production migrations require the explicit
+`ALLOW_PRODUCTION_MIGRATIONS=true` opt-in, `NEON_BRANCH=production`, and a
+direct (unpooled) URL. The migration config loads production environment files
+only with that opt-in. Generate new SQL migrations after editing
 `src/server/db/schema.ts`, then review the generated SQL before applying it.
-Database tooling explicitly loads development environment files to avoid
-selecting `.env.production.local` for local schema operations.
 The seed command is idempotent and only upserts the sample organisers, events,
 and ticket types.
 
