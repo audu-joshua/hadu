@@ -27,6 +27,7 @@ export const eventStatusEnum = pgEnum("event_status", [
 export const organizerStatusEnum = pgEnum("organizer_status", [
   "unverified",
   "pending_review",
+  "changes_requested",
   "verified",
   "rejected",
 ]);
@@ -41,6 +42,24 @@ export const posterThemeEnum = pgEnum("poster_theme", [
   "sky",
   "night",
 ]);
+export const orderStatusEnum = pgEnum("order_status", [
+  "pending",
+  "paid",
+  "failed",
+  "expired",
+  "refund_required",
+]);
+export const paymentStatusEnum = pgEnum("payment_status", [
+  "pending",
+  "successful",
+  "failed",
+]);
+export const ticketStatusEnum = pgEnum("ticket_status", [
+  "pending",
+  "valid",
+  "checked_in",
+  "void",
+]);
 
 export const organizers = pgTable(
   "organizers",
@@ -48,7 +67,10 @@ export const organizers = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     slug: varchar("slug", { length: 120 }).notNull(),
     displayName: varchar("display_name", { length: 160 }).notNull(),
+    contactPhone: varchar("contact_phone", { length: 30 }),
+    paystackSubaccountCode: varchar("paystack_subaccount_code", { length: 80 }),
     status: organizerStatusEnum("status").notNull().default("unverified"),
+    reviewNote: text("review_note"),
     isDemo: boolean("is_demo").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -57,7 +79,12 @@ export const organizers = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [uniqueIndex("organizers_slug_idx").on(table.slug)],
+  (table) => [
+    uniqueIndex("organizers_slug_idx").on(table.slug),
+    uniqueIndex("organizers_paystack_subaccount_code_idx").on(
+      table.paystackSubaccountCode,
+    ),
+  ],
 );
 
 export const events = pgTable(
@@ -83,6 +110,7 @@ export const events = pgTable(
     posterEyebrow: varchar("poster_eyebrow", { length: 120 }).notNull(),
     posterTitle: text("poster_title").array().notNull(),
     status: eventStatusEnum("status").notNull().default("draft"),
+    reviewNote: text("review_note"),
     isDemo: boolean("is_demo").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -102,6 +130,46 @@ export const events = pgTable(
   ],
 );
 
+export const platformAdmins = pgTable(
+  "platform_admins",
+  {
+    userId: text("user_id").primaryKey(),
+    role: varchar("role", { length: 32 }).notNull().default("super_admin"),
+    isBootstrap: boolean("is_bootstrap").notNull().default(false),
+    grantedBy: text("granted_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("platform_admins_bootstrap_idx")
+      .on(table.isBootstrap)
+      .where(sql`${table.isBootstrap}`),
+  ],
+);
+
+export const adminAuditLogs = pgTable(
+  "admin_audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    adminUserId: text("admin_user_id").notNull(),
+    action: varchar("action", { length: 64 }).notNull(),
+    targetType: varchar("target_type", { length: 32 }).notNull(),
+    targetId: text("target_id").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("admin_audit_logs_target_idx").on(
+      table.targetType,
+      table.targetId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const ticketTypes = pgTable(
   "ticket_types",
   {
@@ -112,6 +180,8 @@ export const ticketTypes = pgTable(
     name: varchar("name", { length: 120 }).notNull(),
     priceNgn: integer("price_ngn").notNull().default(0),
     quantity: integer("quantity").notNull().default(0),
+    soldQuantity: integer("sold_quantity").notNull().default(0),
+    reservedQuantity: integer("reserved_quantity").notNull().default(0),
     salesStartAt: timestamp("sales_start_at", { withTimezone: true }),
     salesEndAt: timestamp("sales_end_at", { withTimezone: true }),
     minPerOrder: integer("min_per_order").notNull().default(1),
@@ -129,6 +199,10 @@ export const ticketTypes = pgTable(
     check("ticket_types_price_nonnegative_check", sql`${table.priceNgn} >= 0`),
     check("ticket_types_quantity_nonnegative_check", sql`${table.quantity} >= 0`),
     check(
+      "ticket_types_inventory_check",
+      sql`${table.soldQuantity} >= 0 AND ${table.reservedQuantity} >= 0 AND ${table.soldQuantity} + ${table.reservedQuantity} <= ${table.quantity}`,
+    ),
+    check(
       "ticket_types_order_limits_check",
       sql`${table.minPerOrder} >= 1 AND ${table.maxPerOrder} >= ${table.minPerOrder}`,
     ),
@@ -136,6 +210,133 @@ export const ticketTypes = pgTable(
       "ticket_types_sales_window_check",
       sql`${table.salesStartAt} IS NULL OR ${table.salesEndAt} IS NULL OR ${table.salesEndAt} > ${table.salesStartAt}`,
     ),
+  ],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reference: varchar("reference", { length: 80 }).notNull(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "restrict" }),
+    buyerName: varchar("buyer_name", { length: 160 }).notNull(),
+    buyerEmail: varchar("buyer_email", { length: 254 }).notNull(),
+    status: orderStatusEnum("status").notNull().default("pending"),
+    subtotalKobo: integer("subtotal_kobo").notNull(),
+    haduFeeKobo: integer("hadu_fee_kobo").notNull(),
+    totalKobo: integer("total_kobo").notNull(),
+    providerFeeKobo: integer("provider_fee_kobo"),
+    accessTokenHash: text("access_token_hash").notNull(),
+    holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("orders_reference_idx").on(table.reference),
+    index("orders_event_created_idx").on(table.eventId, table.createdAt),
+    index("orders_expiry_idx").on(table.status, table.holdExpiresAt),
+    check("orders_amounts_nonnegative_check", sql`
+      ${table.subtotalKobo} >= 0
+      AND ${table.haduFeeKobo} >= 0
+      AND (
+        ${table.totalKobo} = ${table.subtotalKobo}
+        OR ${table.totalKobo} = ${table.subtotalKobo} + ${table.haduFeeKobo}
+      )
+      AND (${table.providerFeeKobo} IS NULL OR ${table.providerFeeKobo} >= 0)
+    `),
+  ],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    ticketTypeId: uuid("ticket_type_id")
+      .notNull()
+      .references(() => ticketTypes.id, { onDelete: "restrict" }),
+    ticketName: varchar("ticket_name", { length: 120 }).notNull(),
+    unitPriceNgn: integer("unit_price_ngn").notNull(),
+    quantity: integer("quantity").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("order_items_order_idx").on(table.orderId),
+    index("order_items_ticket_type_idx").on(table.ticketTypeId),
+    check("order_items_quantity_positive_check", sql`${table.quantity} >= 1`),
+    check("order_items_price_nonnegative_check", sql`${table.unitPriceNgn} >= 0`),
+  ],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    provider: varchar("provider", { length: 32 }).notNull().default("paystack"),
+    reference: varchar("reference", { length: 80 }).notNull(),
+    providerTransactionId: text("provider_transaction_id"),
+    status: paymentStatusEnum("status").notNull().default("pending"),
+    amountKobo: integer("amount_kobo").notNull(),
+    feesKobo: integer("fees_kobo"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payments_reference_idx").on(table.reference),
+    index("payments_order_idx").on(table.orderId),
+    check("payments_amount_positive_check", sql`${table.amountKobo} >= 0`),
+    check(
+      "payments_fees_nonnegative_check",
+      sql`${table.feesKobo} IS NULL OR ${table.feesKobo} >= 0`,
+    ),
+  ],
+);
+
+export const tickets = pgTable(
+  "tickets",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    orderItemId: uuid("order_item_id")
+      .notNull()
+      .references(() => orderItems.id, { onDelete: "restrict" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "restrict" }),
+    ticketTypeId: uuid("ticket_type_id")
+      .notNull()
+      .references(() => ticketTypes.id, { onDelete: "restrict" }),
+    tokenHash: text("token_hash").notNull(),
+    status: ticketStatusEnum("status").notNull().default("pending"),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("tickets_token_hash_idx").on(table.tokenHash),
+    index("tickets_event_status_idx").on(table.eventId, table.status),
+    index("tickets_order_idx").on(table.orderId),
   ],
 );
 

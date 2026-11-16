@@ -3,7 +3,7 @@ import { parseEnv } from "@neon/env";
 import { defineConfig } from "drizzle-kit";
 import neonConfig from "./neon";
 
-loadEnvConfig(process.cwd());
+loadEnvConfig(process.cwd(), true);
 
 if (!["dev", "auth-dev"].includes(process.env.NEON_BRANCH ?? "")) {
   throw new Error(
