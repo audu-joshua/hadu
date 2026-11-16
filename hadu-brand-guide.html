@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hadu — Brand Guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<style>
+:root{--teal:#0F6B6B;--navy:#0E2A47;--gold:#F2B33D;--valid:#12873F;--bad:#C8281F;
+--bg:#F4F8F8;--surface:#fff;--text:#0E2A47;--muted:#4D6478;--line:#D5E2E2;--link:#0F6B6B;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+--r-sm:8px;--r-md:12px;--r-lg:20px;--sh-sm:0 1px 2px rgba(14,42,71,.08);--sh-md:0 6px 16px rgba(14,42,71,.12);--sh-lg:0 16px 40px rgba(14,42,71,.18);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1B2E;--surface:#10263D;--text:#EAF2F2;--muted:#9FB5B5;--line:#1F3A52;--link:#4FC3C3}}
+:root[data-theme="dark"]{--bg:#0A1B2E;--surface:#10263D;--text:#EAF2F2;--muted:#9FB5B5;--line:#1F3A52;--link:#4FC3C3}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:960px;margin:0 auto;padding:var(--s5) var(--s4) var(--s7)}
+h1{font-size:40px;line-height:1.1;margin:var(--s3) 0;font-weight:800}
+h2{font-size:24px;margin:var(--s7) 0 var(--s3);font-weight:800}
+p{margin:var(--s2) 0}.muted{color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:var(--s4)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--sh-sm)}
+.logo{display:flex;align-items:center;gap:var(--s3)}.logo svg{width:56px;height:56px}
+.word{font-weight:800;font-size:34px;letter-spacing:-.02em}
+.dark{background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:var(--s5)}
+.sw{flex:1 1 160px;border-radius:var(--r-md);padding:var(--s4);min-height:110px;font-size:14px;font-weight:600}
+.sw small{display:block;font-weight:400;opacity:.9}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td,.tbl th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.wrap{overflow-x:auto}pre{background:var(--navy);color:#E6F1F1;padding:var(--s4);border-radius:var(--r-md);font-size:12px;overflow-x:auto;margin:0}
+.phone{width:200px;border:6px solid var(--navy);border-radius:26px;overflow:hidden;background:var(--surface);font-size:12px;flex:0 0 auto}
+.fl{height:84px;background:linear-gradient(135deg,var(--teal),var(--navy));position:relative}.fl::after{content:"";position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--gold)}
+.pad{padding:var(--s3)}.tag{display:inline-block;background:var(--gold);color:var(--navy);border-radius:999px;padding:1px 8px;font-weight:600;font-size:11px}
+.btn{display:block;text-align:center;background:var(--teal);color:#fff;border-radius:var(--r-md);padding:8px;font-weight:600;margin-top:var(--s2)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px;margin:var(--s2) 0}.wk b{display:block;border-radius:8px;padding:2px 0}.wk .on{background:var(--teal);color:#fff}.wk i{display:block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin:1px auto 0}
+.stat{flex:1 1 120px;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3)}.stat b{font-size:22px;display:block}
+.bars{display:flex;align-items:flex-end;gap:6px;height:70px}.bars i{flex:1;background:var(--teal);border-radius:4px 4px 0 0}.bars i:nth-child(3n){background:var(--gold)}
+.scan{width:170px;height:260px;border-radius:22px;color:#fff;text-align:center;padding:var(--s5) var(--s3);display:flex;flex-direction:column;justify-content:center;gap:var(--s2)}
+.scan .ic{font-size:64px;line-height:1;font-weight:800}.scan .t{font-size:22px;font-weight:800}.scan .s{font-size:12px}
+.ul{margin:0;padding-left:20px}a{color:var(--link)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0F6B6B"/><rect x="15" y="13" width="9" height="38" rx="4.5" fill="#fff"/><rect x="40" y="13" width="9" height="38" rx="4.5" fill="#fff"/><path d="M24 31l7 7 9-12" fill="none" stroke="#F2B33D" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<main>
+<p class="muted">Brand guide · Direction: Trusted Entry · v0.1 draft</p>
+<h1>Hadu</h1>
+<p>Hausa for “come together.” A local-first events platform: discover, gather, book, get in. Events first, tickets second, so the brand can travel from Yola to Abuja and beyond.</p>
+
+<h2>1. Logo and app icon</h2>
+<div class="row">
+ <div class="card" style="flex:1 1 300px"><div class="logo"><svg><use href="#m"/></svg><span class="word">hadu</span></div>
+ <p class="muted">The two strokes of the H are two people. The gold crossbar is a check mark: people meeting, a ticket validated, you’re in. It reads as an H at 16 px and works as an app icon on its own.</p></div>
+ <div class="dark" style="flex:1 1 300px"><div class="logo"><svg><use href="#m"/></svg><span class="word" style="color:#fff">hadu</span></div>
+ <p style="font-size:14px;opacity:.85">On navy, the wordmark turns white. Keep clear space equal to the width of one H stroke. Minimum icon size 24 px.</p></div>
+</div>
+<p class="muted">Don’t: recolour the check in green or red (those are scanner colours), stretch the mark, or add shadows or gradients.</p>
+
+<h2>2. Colour</h2>
+<div class="row">
+ <div class="sw" style="background:#0F6B6B;color:#fff">Teal<small>#0F6B6B · primary, buttons</small><small>White on it: 6.3:1 ✓</small></div>
+ <div class="sw" style="background:#0E2A47;color:#fff">Navy<small>#0E2A47 · text, dark surfaces</small><small>White on it: 14.6:1 ✓</small></div>
+ <div class="sw" style="background:#F2B33D;color:#0E2A47">Gold<small>#F2B33D · highlights, dates, badges</small><small>Navy on it: 7.8:1 ✓</small></div>
+ <div class="sw" style="background:#F4F8F8;color:#0E2A47;border:1px solid #D5E2E2">Mist<small>#F4F8F8 · page background</small><small>Line: #D5E2E2</small></div>
+</div>
+<div class="row" style="margin-top:12px">
+ <div class="sw" style="background:#12873F;color:#fff">Valid<small>#12873F · scanner only</small><small>White: 4.6:1 ✓</small></div>
+ <div class="sw" style="background:#C8281F;color:#fff">Rejected<small>#C8281F · scanner and errors only</small><small>White: 5.6:1 ✓</small></div>
+</div>
+<p class="muted">Rules: never put gold text on white (about 1.9:1); use gold as a fill with navy text. Keep body text at 4.5:1 or better. Green and red are reserved for scanner results and errors, so they stay unmistakable and never blend with the teal brand. Contrast figures are calculated, so re-check them in your design tool.</p>
+
+<h2>3. Typography</h2>
+<div class="card"><div style="font-size:40px;font-weight:800;line-height:1.1">Find your next event</div>
+<p style="font-size:20px;font-weight:600">Sat 21 Nov · 6 PM · Jimeta Riverside</p>
+<p>Body text is Inter Regular at 16 px, with a 1.5 line height. Inter is a free Google Font with clear numerals, which suits prices, dates and ticket codes. Fallback: system-ui, Roboto, Arial.</p>
+<p class="muted">Scale: 12 · 14 · 16 · 20 · 28 · 40. Weights: 400 body, 600 labels and buttons, 800 headings and the wordmark. Use tabular numerals for prices and counts.</p></div>
+
+<h2>4. Design tokens</h2>
+<div class="card wrap"><pre>:root{
+ --teal:#0F6B6B; --navy:#0E2A47; --gold:#F2B33D;
+ --valid:#12873F; --bad:#C8281F;
+ --bg:#F4F8F8; --surface:#fff; --text:#0E2A47; --line:#D5E2E2;
+ --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+ --r-sm:8px; --r-md:12px; --r-lg:20px; --r-pill:999px;
+ --sh-sm:0 1px 2px rgba(14,42,71,.08);
+ --sh-md:0 6px 16px rgba(14,42,71,.12);
+ --sh-lg:0 16px 40px rgba(14,42,71,.18);
+ --font:Inter,system-ui,sans-serif;
+ --fs:12px,14px,16px,20px,28px,40px;
+}</pre></div>
+<p class="muted">Dark mode: background #0A1B2E, surface #10263D, text #EAF2F2, links #4FC3C3. Brand teal, navy and gold stay the same.</p>
+
+<h2>5. Attendee discovery</h2>
+<p class="muted">Mobile first. Date and price are always visible on the card. Sample content only.</p>
+<div class="row">
+ <div class="phone"><div class="pad"><b>Explore</b> <span class="muted">Yola</span>
+  <div class="wk"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+  <b>16</b><b>17</b><b class="on">18<i></i></b><b>19</b><b>20</b><b>21<i></i></b><b>22</b></div></div>
+  <div class="fl"></div><div class="pad"><span class="tag">From ₦3,000</span><p><b>Sunset Live Session</b></p><p class="muted">Sat 21 Nov · 6 PM · Jimeta Riverside</p><div class="btn">Get tickets</div></div></div>
+ <div style="flex:1 1 260px"><ul class="ul"><li>Card order: flyer, title, date, venue, price or “Free”.</li><li>Gold marks dates with events and price badges.</li><li>Primary action is always one teal button; WhatsApp share sits beside it.</li><li>Checkout shows the fee and total before payment, with a lock and “Pay securely” label.</li></ul></div>
+</div>
+
+<h2>6. Organiser dashboard</h2>
+<div class="card"><div class="row"><div class="stat"><span class="muted">Tickets sold</span><b>128</b></div><div class="stat"><span class="muted">Checked in</span><b>74</b></div><div class="stat"><span class="muted">Revenue</span><b>₦384,000</b></div></div>
+<div class="bars" style="margin-top:16px"><i style="height:30%"></i><i style="height:45%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:65%"></i></div>
+<p class="muted">Sample data. Light, airy cards, one chart colour (teal) with gold for highlights, and large numerals. Avoid dense grids and dark finance styling, so it doesn’t look like a bank dashboard.</p></div>
+
+<h2>7. Scanner states</h2>
+<p class="muted">Each state fills the whole screen and carries a word and a symbol, so it’s readable in sunlight and by people who can’t tell colours apart. Add a distinct vibration and tone for each.</p>
+<div class="row">
+ <div class="scan" style="background:var(--valid)"><div class="ic">✓</div><div class="t">VALID</div><div class="s">Amina B. · VIP · 1 of 2</div></div>
+ <div class="scan" style="background:var(--bad)"><div class="ic">↺</div><div class="t">ALREADY USED</div><div class="s">Checked in 7:42 PM, Gate A</div></div>
+ <div class="scan" style="background:#7E1812"><div class="ic">✕</div><div class="t">INVALID</div><div class="s">Not a Hadu ticket, or wrong event</div></div>
+ <div class="scan" style="background:var(--navy);border:4px dashed var(--gold)"><div class="ic" style="color:var(--gold)">!</div><div class="t">NOT CHECKED</div><div class="s">No connection. Do not admit yet. Retry.</div></div>
+</div>
+
+<h2>8. Voice</h2>
+<p>Warm, plain and direct. “Get your ticket.” “You’re in.” “Already used at 7:42 PM.” Never claim “#1” or imply partnerships that don’t exist.</p>
+<p class="muted">Next steps: confirm the Hausa meaning and pronunciation, check trademark, CAC and social handles, then export the icon as SVG and PNG at 512 and 1024 px.</p>
+</main>
+</body>
+</html>
