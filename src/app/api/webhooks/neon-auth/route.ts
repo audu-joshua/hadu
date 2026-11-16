@@ -1,8 +1,5 @@
 import { createPublicKey, verify } from "node:crypto";
-import {
-  sendAuthOtpEmail,
-  sendWelcomeEmail,
-} from "@/server/email/notifications";
+import { sendAuthOtpEmail } from "@/server/email/notifications";
 
 type NeonWebhookUser = {
   email: string;
@@ -77,12 +74,6 @@ export async function POST(request: Request) {
         otpCode: otp_code,
         otpType: otp_type,
       });
-    } else if (payload.event_type === "user.created") {
-      await sendWelcomeEmail(
-        payload.user.email,
-        typeof payload.user.name === "string" ? payload.user.name : undefined,
-        payload.event_id,
-      );
     }
   } catch (error) {
     console.error("Neon Auth email delivery failed.", {
