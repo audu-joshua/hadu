@@ -1,6 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getRequestUser } from "@/server/auth/authorization";
 import { getDatabase, getTransactionalDatabase } from "@/server/db";
+import {
+  attemptEmailNotification,
+  notifyAdminOfEventSubmission,
+  notifyOrganizerOfEventSubmission,
+} from "@/server/email/notifications";
 import { events, organizerMembers, organizers } from "@/server/db/schema";
 
 type RouteContext = {
@@ -27,8 +32,12 @@ export async function POST(request: Request, { params }: RouteContext) {
     .select({
       id: events.id,
       organizerId: events.organizerId,
+      title: events.title,
+      contactEmail: events.contactEmail,
+      organizerName: organizers.displayName,
     })
     .from(events)
+    .innerJoin(organizers, eq(organizers.id, events.organizerId))
     .innerJoin(
       organizerMembers,
       eq(organizerMembers.organizerId, events.organizerId),
@@ -100,6 +109,31 @@ export async function POST(request: Request, { params }: RouteContext) {
       "This event has already changed. Refresh the page and try again.",
     );
   }
+
+  const origin = new URL(request.url).origin;
+  const emailNotifications = [
+    attemptEmailNotification("new-event-submission-admin-alert", () =>
+      notifyAdminOfEventSubmission({
+        eventId: submittedEvent.id,
+        organizerName: ownedEvent.organizerName,
+        origin,
+        title: ownedEvent.title,
+      }),
+    ),
+  ];
+  const organizerEmail = ownedEvent.contactEmail;
+  if (organizerEmail) {
+    emailNotifications.push(
+      attemptEmailNotification("event-submission-organizer-update", () =>
+        notifyOrganizerOfEventSubmission({
+          email: organizerEmail,
+          eventId: submittedEvent.id,
+          title: ownedEvent.title,
+        }),
+      ),
+    );
+  }
+  await Promise.all(emailNotifications);
 
   return Response.json({
     data: { id: submittedEvent.id, status: "pending_review" },

@@ -4,6 +4,11 @@ import {
   isPlatformAdmin,
 } from "@/server/auth/authorization";
 import { getTransactionalDatabase } from "@/server/db";
+import {
+  attemptEmailNotification,
+  getOrganizerEventContacts,
+  notifyOrganizerOfVerification,
+} from "@/server/email/notifications";
 import { adminAuditLogs, organizers } from "@/server/db/schema";
 
 type RouteContext = {
@@ -76,7 +81,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           eq(organizers.status, "pending_review"),
         ),
       )
-      .returning({ id: organizers.id });
+      .returning({
+        id: organizers.id,
+        displayName: organizers.displayName,
+      });
 
     if (!organizer) {
       return null;
@@ -100,6 +108,28 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       "This organizer is no longer awaiting review.",
     );
   }
+
+  const contacts = await getOrganizerEventContacts(updatedOrganizer.id);
+  const emails = [
+    ...new Set(
+      contacts
+        .map(({ contactEmail }) => contactEmail?.trim().toLowerCase())
+        .filter((email): email is string => Boolean(email)),
+    ),
+  ];
+  await Promise.all(
+    emails.map((email) =>
+      attemptEmailNotification("organizer-review-update", () =>
+        notifyOrganizerOfVerification({
+          decision: decision.status,
+          email,
+          note: body.note || null,
+          organizerId: updatedOrganizer.id,
+          organizerName: updatedOrganizer.displayName,
+        }),
+      ),
+    ),
+  );
 
   return Response.json({
     data: { id: updatedOrganizer.id, status: decision.status },

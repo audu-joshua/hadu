@@ -3,6 +3,10 @@ import {
   getRequestUser,
   isPlatformAdmin,
 } from "@/server/auth/authorization";
+import {
+  attemptEmailNotification,
+  notifyOrganizerOfEventReview,
+} from "@/server/email/notifications";
 import { getTransactionalDatabase } from "@/server/db";
 import { adminAuditLogs, events } from "@/server/db/schema";
 
@@ -67,7 +71,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         updatedAt: new Date(),
       })
       .where(and(eq(events.id, eventId), eq(events.status, "pending_review")))
-      .returning({ id: events.id });
+      .returning({
+        id: events.id,
+        title: events.title,
+        contactEmail: events.contactEmail,
+      });
 
     if (!event) {
       return null;
@@ -89,6 +97,19 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       409,
       "EVENT_NOT_IN_REVIEW",
       "This event is no longer awaiting review.",
+    );
+  }
+
+  const contactEmail = updatedEvent.contactEmail;
+  if (contactEmail) {
+    await attemptEmailNotification("event-review-organizer-update", () =>
+      notifyOrganizerOfEventReview({
+        decision: decision.status,
+        email: contactEmail,
+        eventId: updatedEvent.id,
+        note: body.note || null,
+        title: updatedEvent.title,
+      }),
     );
   }
 

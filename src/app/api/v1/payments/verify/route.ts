@@ -1,8 +1,14 @@
 import {
+  getOrderBuyerEmail,
   getOrderReceipt,
   PaymentError,
   verifyAndSettlePayment,
 } from "@/server/payments/paystack";
+import {
+  attemptEmailNotification,
+  notifyAdminOfPaidOrder,
+  sendTicketReceiptEmail,
+} from "@/server/email/notifications";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
@@ -30,6 +36,12 @@ export async function POST(request: Request) {
       body.accessToken,
     );
     if (existingReceipt.status === "paid") {
+      await sendPaidOrderEmails(
+        body.reference,
+        body.accessToken,
+        existingReceipt,
+        new URL(request.url).origin,
+      );
       return Response.json({
         data: existingReceipt,
         meta: { version: "v1" },
@@ -46,6 +58,14 @@ export async function POST(request: Request) {
     }
 
     const receipt = await getOrderReceipt(body.reference, body.accessToken);
+    if (receipt.status === "paid") {
+      await sendPaidOrderEmails(
+        body.reference,
+        body.accessToken,
+        receipt,
+        new URL(request.url).origin,
+      );
+    }
     return Response.json({ data: receipt, meta: { version: "v1" } });
   } catch (error) {
     if (error instanceof PaymentError) {
@@ -54,6 +74,23 @@ export async function POST(request: Request) {
 
     throw error;
   }
+}
+
+async function sendPaidOrderEmails(
+  reference: string,
+  accessToken: string,
+  receipt: Awaited<ReturnType<typeof getOrderReceipt>>,
+  origin: string,
+) {
+  const buyerEmail = await getOrderBuyerEmail(reference, accessToken);
+  await Promise.all([
+    attemptEmailNotification("ticket-receipt", () =>
+      sendTicketReceiptEmail({ ...receipt, email: buyerEmail }),
+    ),
+    attemptEmailNotification("paid-order-admin-alert", () =>
+      notifyAdminOfPaidOrder(reference, origin),
+    ),
+  ]);
 }
 
 async function readBody(request: Request) {

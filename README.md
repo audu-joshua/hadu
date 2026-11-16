@@ -42,12 +42,14 @@ Open [http://localhost:3000](http://localhost:3000).
 - The public `/pricing` page explains the rate and includes a revenue
   calculator. Verified live events support Paystack test-mode checkout,
   ticket inventory holds, payment verification, and browser-based QR receipts.
-  Buyers pay the listed ticket total; Hadu's 5% share is split from that amount
-  through the organizer's Paystack-managed subaccount.
+  Ticket receipts, review updates, and admin alerts are sent through Resend
+  when its credentials and webhook settings are configured. Buyers pay the
+  listed ticket total; Hadu's 5% share is split from that amount through the
+  organizer's Paystack-managed subaccount.
 - Sample event data is clearly labeled and cannot be purchased. Paid checkout
   stays disabled until an admin configures a verified organizer's Paystack
   subaccount code at `/admin/organizers`. Test-mode payments do not move real
-  money; email delivery, refunds, and check-in scanning are not implemented.
+  money; refunds and check-in scanning are not implemented.
 
 ## Project layout
 
@@ -143,8 +145,9 @@ and ticket types.
 
 The app uses Neon Managed Better Auth; passwords and sessions are managed by
 Neon, not stored in the application schema. `/auth/sign-up` and
-`/auth/sign-in` provide email/password account flows and send authenticated
-users directly to `/dashboard`. The protected dashboard lists events for
+`/auth/sign-in` provide email/password account flows, email verification, and
+password reset. Successfully authenticated users continue to `/dashboard`.
+The protected dashboard lists events for
 organizer owners and admins. Platform admins review event submissions and
 organizer verification at `/admin`. The initial Super Admin is granted by an
 operator-only command on a development branch. Sign in as the intended account
@@ -164,6 +167,29 @@ restricted to Paystack test mode.
 `NEON_AUTH_COOKIE_SECRET` (at least 32 characters) locally and in the app host.
 Do not deploy the Auth policy to production until the production branch and
 host environment are configured.
+
+## Email delivery
+
+The app sends branded transactional email through Resend. Set
+`RESEND_API_KEY` in the local and deployment environments, and verify
+`hadu.com.ng` in Resend before using the default sender
+`Hadu <hello@hadu.com.ng>`. Optionally set `HADU_EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` (defaults to
+`hello@hadu.com.ng`), and `NEXT_PUBLIC_APP_URL` (defaults to
+`https://hadu.com.ng`).
+
+The Neon Auth webhook at `/api/webhooks/neon-auth` verifies Neon signatures and
+sends welcome and OTP emails. After deploying the endpoint to a public HTTPS
+URL, configure the webhook separately for each Neon branch with the
+`user.created` and `send.otp` events. Keep `send.otp` disabled until
+`RESEND_API_KEY` and the verified sender are present in that deployment.
+Enable sign-up email verification with verification codes on the same Neon
+branch to enforce verification for new accounts. Until the webhook is
+configured, Neon uses its default auth-email delivery.
+
+Event submissions and review decisions notify the event contact email. Paid
+orders notify the buyer with ticket QR codes and send an admin alert. These
+application emails do not change the result of a successful payment or review
+if Resend is unavailable; delivery failures are logged on the server.
 
 Organisers can start an event draft at `/create-event` without an account. The
 creator opens as a full-screen flow for event basics and an optional poster,

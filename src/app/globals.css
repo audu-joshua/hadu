@@ -1741,6 +1741,44 @@ button {
   line-height: 1.4;
 }
 
+.auth-flow-copy,
+.auth-notice {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-notice {
+  color: var(--teal);
+}
+
+.auth-text-button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  color: var(--teal);
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.auth-text-button:hover {
+  color: var(--navy);
+  text-decoration: underline;
+}
+
+.auth-text-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.auth-forgot-password {
+  justify-self: end;
+}
+
 .auth-submit {
   width: 100%;
   margin-top: 3px;

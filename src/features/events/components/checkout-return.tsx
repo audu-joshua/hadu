@@ -166,8 +166,9 @@ export function CheckoutReturn({ reference }: { reference: string }) {
               </Link>
             )}
             <p className="ticket-note">
-              Keep this page open or save each QR code. Email delivery and
-              cross-device ticket recovery are not enabled yet.
+              Keep this page open or save each QR code. A copy is also sent to
+              the email address used at checkout when email delivery is
+              configured.
             </p>
           </>
         ) : null}

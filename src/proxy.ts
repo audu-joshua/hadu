@@ -12,6 +12,7 @@ export default auth.middleware({
     "/api/v1/organizers",
     "/api/v1/payments",
     "/api/webhooks/paystack",
+    "/api/webhooks/neon-auth",
     "/checkout/return",
     "/hadu-brand-assets%20(1)",
     "/hadu-brand-assets%20(1)/3-symbol",

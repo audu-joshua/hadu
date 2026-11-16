@@ -549,6 +549,30 @@ export async function getOrderReceipt(
   };
 }
 
+export async function getOrderBuyerEmail(
+  reference: string,
+  accessToken: string,
+) {
+  const [order] = await getDatabase()
+    .select({
+      buyerEmail: orders.buyerEmail,
+      accessTokenHash: orders.accessTokenHash,
+    })
+    .from(orders)
+    .where(eq(orders.reference, reference))
+    .limit(1);
+
+  if (!order || !tokensMatch(order.accessTokenHash, accessToken)) {
+    throw new PaymentError(
+      404,
+      "ORDER_NOT_FOUND",
+      "This order could not be found.",
+    );
+  }
+
+  return order.buyerEmail;
+}
+
 export function verifyPaystackWebhookSignature(
   rawBody: string,
   signature: string | null,
