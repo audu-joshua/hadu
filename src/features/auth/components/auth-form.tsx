@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { AppLoader } from "@/components/app-loader";
+import { ButtonSpinner } from "@/components/button-spinner";
 import { authClient } from "@/lib/auth/client";
 
 type AuthFormProps = {
@@ -223,21 +223,13 @@ export function AuthForm({ mode, returnTo }: AuthFormProps) {
         </p>
       )}
       <button className="button-primary auth-submit" disabled={pending}>
-        {pending
-          ? (
-            <>
-              <AppLoader
-                inline
-                label={isSignUp ? "Creating account" : "Signing in"}
-                size="tiny"
-                variant="dark"
-              />
-              {isSignUp ? "Creating account..." : "Signing in..."}
-            </>
-          )
-          : isSignUp
-            ? "Create account"
-            : "Sign in"}
+        {pending ? (
+          <ButtonSpinner label={isSignUp ? "Creating account" : "Signing in"} />
+        ) : isSignUp ? (
+          "Create account"
+        ) : (
+          "Sign in"
+        )}
       </button>
     </form>
   );

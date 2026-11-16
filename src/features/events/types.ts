@@ -10,9 +10,11 @@ export const EVENT_CATEGORIES = [
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 export type EventTicketType = {
+  id?: string;
   name: string;
   price: number;
   quantity: number;
+  availableQuantity?: number;
   salesStartAt: string | null;
   salesEndAt: string | null;
   minPerOrder: number;
@@ -40,6 +42,7 @@ export type EventRecord = {
   posterEyebrow: string;
   posterTitle: string[];
   posterImageUrl?: string | null;
+  payoutReady: boolean;
   status: "published";
   isDemo: boolean;
 };

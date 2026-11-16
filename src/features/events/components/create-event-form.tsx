@@ -10,7 +10,8 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { AppLoader } from "@/components/app-loader";
+import { ButtonSpinner } from "@/components/button-spinner";
+import { authClient } from "@/lib/auth/client";
 import { EVENT_CATEGORIES, type EventCategory } from "@/features/events/types";
 import { getYolaDateKey } from "@/features/events/date-utils";
 import {
@@ -87,6 +88,7 @@ export function CreateEventForm({
   onClose,
 }: CreateEventFormProps) {
   const router = useRouter();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [today] = useState(() => getYolaDateKey(new Date()));
   const [details, setDetails] = useState<EventDetails>(() =>
@@ -123,10 +125,63 @@ export function CreateEventForm({
   const [posterPreview, setPosterPreview] = useState<string | null>(
     initialDraft?.savedEvent?.posterImageUrl ?? null,
   );
+  const [draftLoaded, setDraftLoaded] = useState(
+    !draftId || Boolean(initialDraft),
+  );
+  const [organizerPhone, setOrganizerPhone] = useState<string | null>(null);
+  const [contactEmailEdited, setContactEmailEdited] = useState(false);
+  const [contactPhoneEdited, setContactPhoneEdited] = useState(false);
   const [removeExistingPoster, setRemoveExistingPoster] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [contactAutofillNotice, setContactAutofillNotice] = useState<
+    string | null
+  >(null);
   const posterPreviewRef = useRef<string | null>(null);
+  const contactEmail = contactEmailEdited
+    ? details.contactEmail
+    : details.contactEmail || session?.user?.email || "";
+  const contactPhone = contactPhoneEdited
+    ? details.contactPhone
+    : details.contactPhone || organizerPhone || "";
+
+  useEffect(() => {
+    if (
+      !draftLoaded ||
+      sessionPending ||
+      !session?.user ||
+      details.contactPhone
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    void fetch("/api/v1/organizers/contact-default", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error("The saved organizer phone could not be loaded.");
+        }
+
+        const result: unknown = await response.json();
+        return getOrganizerContactPhone(result);
+      })
+      .then((contactPhone) => {
+        if (!cancelled && contactPhone) {
+          setOrganizerPhone(contactPhone);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setContactAutofillNotice(
+            "We could not load your saved organizer phone. Enter the event contact number below.",
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [details.contactPhone, draftLoaded, session?.user, sessionPending]);
 
   useEffect(
     () => () => {
@@ -199,6 +254,11 @@ export function CreateEventForm({
             "We could not load this draft from your browser. You can still start a new event preview.",
           );
         }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setDraftLoaded(true);
+        }
       });
 
     return () => {
@@ -264,6 +324,8 @@ export function CreateEventForm({
     let draft: CreateEventDraft = {
       draftId: newDraftId,
       ...details,
+      contactEmail,
+      contactPhone,
       ...schedule,
       ticketTypes: validatedTickets,
       ...(initialDraft?.savedEvent
@@ -418,13 +480,14 @@ export function CreateEventForm({
                     autoComplete="email"
                     maxLength={254}
                     onChange={(event) => {
+                      setContactEmailEdited(true);
                       const contactEmail = event.currentTarget.value;
                       setDetails((current) => ({ ...current, contactEmail }));
                     }}
                     placeholder="you@example.com"
                     required
                     type="email"
-                    value={details.contactEmail}
+                    value={contactEmail}
                   />
                 </label>
                 <label className="create-event-field">
@@ -434,16 +497,22 @@ export function CreateEventForm({
                     maxLength={30}
                     minLength={7}
                     onChange={(event) => {
+                      setContactPhoneEdited(true);
                       const contactPhone = event.currentTarget.value;
                       setDetails((current) => ({ ...current, contactPhone }));
                     }}
                     placeholder="+234 800 000 0000"
                     required
                     type="tel"
-                    value={details.contactPhone}
+                    value={contactPhone}
                   />
                 </label>
               </div>
+              {contactAutofillNotice && (
+                <p className="create-event-contact-notice" role="status">
+                  {contactAutofillNotice}
+                </p>
+              )}
               <label className="create-event-field event-about-field">
                 <span>About the event</span>
                 <textarea
@@ -853,15 +922,7 @@ export function CreateEventForm({
                   type="submit"
                 >
                   {isSaving ? (
-                    <>
-                      <AppLoader
-                        inline
-                        label="Preparing event preview"
-                        size="tiny"
-                        variant="dark"
-                      />
-                      Preparing preview…
-                    </>
+                    <ButtonSpinner label="Preparing event preview" />
                   ) : (
                     <>
                       Preview your event
@@ -885,6 +946,23 @@ export function CreateEventForm({
 
 function isEventCategory(value: string): value is EventCategory {
   return (EVENT_CATEGORIES as readonly string[]).includes(value);
+}
+
+function getOrganizerContactPhone(value: unknown) {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    typeof value.data !== "object" ||
+    value.data === null ||
+    !("contactPhone" in value.data) ||
+    (typeof value.data.contactPhone !== "string" &&
+      value.data.contactPhone !== null)
+  ) {
+    throw new Error("The saved organizer phone response was invalid.");
+  }
+
+  return value.data.contactPhone?.trim() || null;
 }
 
 function createTicketFormValue(id: string): TicketFormValue {
@@ -936,7 +1014,7 @@ function parseSavedEvent(value: unknown): CreateEventDraft["savedEvent"] | null 
     !("slug" in data) ||
     typeof data.slug !== "string" ||
     !("status" in data) ||
-    data.status !== "draft" ||
+    (data.status !== "draft" && data.status !== "changes_requested") ||
     !("posterImageUrl" in data) ||
     (typeof data.posterImageUrl !== "string" && data.posterImageUrl !== null)
   ) {
@@ -946,7 +1024,7 @@ function parseSavedEvent(value: unknown): CreateEventDraft["savedEvent"] | null 
   return {
     id: data.id,
     slug: data.slug,
-    status: "draft",
+    status: data.status,
     posterImageUrl: data.posterImageUrl,
   };
 }

@@ -49,7 +49,9 @@ export function ShareButton({ title, text, path }: ShareButtonProps) {
           rel="noreferrer"
         >
           WhatsApp
-          <span aria-hidden="true">↗</span>
+          <span aria-hidden="true" className="share-whatsapp-arrow">
+            <ShareArrowIcon />
+          </span>
         </a>
       </div>
       <p className="share-status" aria-live="polite">
@@ -65,6 +67,14 @@ function absoluteUrl(path: string) {
   }
 
   return new URL(path, window.location.origin).toString();
+}
+
+function ShareArrowIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M3 8h9M8 3l5 5-5 5" />
+    </svg>
+  );
 }
 
 function ShareIcon() {

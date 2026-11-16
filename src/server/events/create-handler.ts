@@ -1,13 +1,14 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { isPhoneNumber } from "@/features/events/contact-validation";
 import {
   EVENT_CATEGORIES,
   type EventCategory,
 } from "@/features/events/types";
 import type { CreateEventTicketDraft } from "@/features/events/create-event-draft";
 import { getRequestUser } from "@/server/auth/authorization";
-import { getDatabase } from "@/server/db";
+import { getTransactionalDatabase } from "@/server/db";
 import {
   events,
   organizerMembers,
@@ -122,12 +123,13 @@ export async function createEvent(request: Request) {
     return apiError(400, "INVALID_POSTER", posterError);
   }
 
-  const database = getDatabase();
+  const database = getTransactionalDatabase();
   const slug = `${slugify(payload.title).slice(0, 100) || "event"}-${payload.draftId}`;
   const [existingEvent] = await database
     .select({
       id: events.id,
       slug: events.slug,
+      status: events.status,
       posterImageKey: events.posterImageKey,
     })
     .from(events)
@@ -148,7 +150,7 @@ export async function createEvent(request: Request) {
       data: {
         id: existingEvent.id,
         slug: existingEvent.slug,
-        status: "draft",
+        status: existingEvent.status,
         posterImageUrl: existingEvent.posterImageKey
           ? getEventPosterUrl(existingEvent.posterImageKey)
           : null,
@@ -183,12 +185,17 @@ export async function createEvent(request: Request) {
           organizerId: organizerMembers.organizerId,
         })
         .from(organizerMembers)
+        .innerJoin(
+          organizers,
+          eq(organizers.id, organizerMembers.organizerId),
+        )
         .where(
           and(
             eq(organizerMembers.userId, user.id),
             inArray(organizerMembers.role, ["owner", "admin"]),
           ),
-        );
+        )
+        .orderBy(asc(organizers.displayName));
 
       let organizerId = memberships[0]?.organizerId;
       if (!organizerId) {
@@ -376,7 +383,7 @@ export async function updateEventDraft(request: Request, eventId: string) {
     );
   }
 
-  const database = getDatabase();
+  const database = getTransactionalDatabase();
   const [existingEvent] = await database
     .select({
       id: events.id,
@@ -391,7 +398,7 @@ export async function updateEventDraft(request: Request, eventId: string) {
     .where(
       and(
         eq(events.id, eventId),
-        eq(events.status, "draft"),
+        inArray(events.status, ["draft", "changes_requested"]),
         eq(organizerMembers.userId, user.id),
         inArray(organizerMembers.role, ["owner", "admin"]),
       ),
@@ -448,6 +455,8 @@ export async function updateEventDraft(request: Request, eventId: string) {
           posterImageKey,
           posterEyebrow: payload.category,
           posterTitle: getPosterTitle(payload.title),
+          status: "draft",
+          reviewNote: null,
           updatedAt: new Date(),
         })
         .where(eq(events.id, eventId));
@@ -638,19 +647,6 @@ function isEmail(value: unknown): value is string {
     value.length <= 254 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
   );
-}
-
-function isPhoneNumber(value: unknown): value is string {
-  if (
-    typeof value !== "string" ||
-    value.length > 30 ||
-    !/^[+0-9()\s-]+$/.test(value.trim())
-  ) {
-    return false;
-  }
-
-  const digits = value.replace(/\D/g, "").length;
-  return digits >= 7 && digits <= 15;
 }
 
 async function hasSupportedImageSignature(file: File) {

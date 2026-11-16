@@ -17,7 +17,7 @@ function isOrganizerRole(
   return organizerMemberRoleEnum.enumValues.some((allowedRole) => allowedRole === role);
 }
 
-loadEnvConfig(process.cwd());
+loadEnvConfig(process.cwd(), true);
 
 async function grantOrganizerRole() {
   const [organizerSlug, userId, role] = process.argv.slice(2);

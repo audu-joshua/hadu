@@ -5,7 +5,7 @@ import { createDemoEvents } from "../src/server/events/demo-events";
 import { createDb } from "../src/server/db/client";
 import { events, organizers, ticketTypes } from "../src/server/db/schema";
 
-loadEnvConfig(process.cwd());
+loadEnvConfig(process.cwd(), true);
 
 async function seedDevDatabase() {
   const branch = process.env.NEON_BRANCH;
