@@ -5,9 +5,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppLoader } from "@/components/app-loader";
 import { DashboardNavigation } from "@/features/dashboard/components/dashboard-navigation";
+import { OrganizerContactForm } from "@/features/dashboard/components/organizer-contact-form";
+import { SubmitEventAction } from "@/features/dashboard/components/submit-event-action";
 import { getCreateEventReturnPath } from "@/features/auth/return-path";
 import { formatEventDate, formatEventTime } from "@/features/events/date-utils";
-import { getCurrentUser } from "@/server/auth/authorization";
+import {
+  getCurrentUser,
+  isPlatformAdmin,
+} from "@/server/auth/authorization";
 import {
   getOrganizerDashboardData,
   type OrganizerDashboardEvent,
@@ -54,7 +59,10 @@ async function DashboardContent({
   }
 
   const continueTo = getCreateEventReturnPath(requestedContinueTo);
-  const dashboard = await getOrganizerDashboardData(user.id);
+  const [dashboard, platformAdmin] = await Promise.all([
+    getOrganizerDashboardData(user.id),
+    isPlatformAdmin(user.id),
+  ]);
   const canManageEvents = dashboard.memberships.some(
     ({ role }) => role === "owner" || role === "admin",
   );
@@ -94,6 +102,12 @@ async function DashboardContent({
               <Link className="button-primary" href="/create-event">
                 Create an event
               </Link>
+              <Link
+                className="dashboard-event-action dashboard-platform-link"
+                href={platformAdmin ? "/admin" : "/"}
+              >
+                {platformAdmin ? "Admin dashboard" : "View public site"}
+              </Link>
             </div>
           </header>
 
@@ -113,11 +127,25 @@ async function DashboardContent({
             ({ organizerStatus }) => organizerStatus !== "verified",
           ) && (
             <aside className="dashboard-notice" role="status">
-              <strong>Your organizer profile is being set up.</strong>
+              <strong>
+                {dashboard.memberships.some(
+                  ({ organizerStatus }) =>
+                    organizerStatus === "changes_requested",
+                )
+                  ? "Your organizer profile needs changes."
+                  : "Your organizer profile needs review."}
+              </strong>
               <span>
-                Events remain private until the organizer profile and event are
-                reviewed.
+                Submitted events remain private until both the organizer
+                profile and event are approved.
               </span>
+              {dashboard.memberships
+                .filter(({ organizerReviewNote }) => organizerReviewNote)
+                .map(({ organizerId, organizerReviewNote }) => (
+                  <span key={organizerId}>
+                    Review note: {organizerReviewNote}
+                  </span>
+                ))}
             </aside>
           )}
 
@@ -128,6 +156,38 @@ async function DashboardContent({
                 <DashboardStat label="Upcoming" value={counts.upcoming} />
                 <DashboardStat label="In review" value={counts.inReview} />
                 <DashboardStat label="Drafts" value={counts.drafts} />
+              </section>
+
+              <section
+                aria-labelledby="dashboard-contact-heading"
+                className="dashboard-profile-section"
+              >
+                <div className="dashboard-section-heading">
+                  <div>
+                    <p className="section-kicker">Organizer profile</p>
+                    <h2 id="dashboard-contact-heading">Contact phone</h2>
+                  </div>
+                  <span>Optional profile detail</span>
+                </div>
+                <p className="dashboard-profile-description">
+                  Save a phone number for your organizer profile. We’ll prefill
+                  it when you create an event, and you can change it for
+                  individual events.
+                </p>
+                <div className="dashboard-profile-grid">
+                  {dashboard.memberships
+                    .filter(
+                      ({ role }) => role === "owner" || role === "admin",
+                    )
+                    .map((membership) => (
+                      <OrganizerContactForm
+                        initialPhone={membership.organizerContactPhone}
+                        key={membership.organizerId}
+                        organizerId={membership.organizerId}
+                        organizerName={membership.organizerName}
+                      />
+                    ))}
+                </div>
               </section>
 
               <section
@@ -308,13 +368,16 @@ function DashboardEventCard({ event }: { event: OrganizerDashboardEvent }) {
         <small>{event.ticketCapacity.toLocaleString("en-NG")} capacity</small>
       </div>
       <div className="dashboard-event-actions">
-        {event.status === "draft" ? (
-          <Link
-            className="dashboard-event-action"
-            href={`/dashboard/events/${encodeURIComponent(event.id)}/edit`}
-          >
-            Edit draft
-          </Link>
+        {event.status === "draft" || event.status === "changes_requested" ? (
+          <>
+            <Link
+              className="dashboard-event-action"
+              href={`/dashboard/events/${encodeURIComponent(event.id)}/edit`}
+            >
+              {event.status === "draft" ? "Edit draft" : "Edit event"}
+            </Link>
+            <SubmitEventAction eventId={event.id} status={event.status} />
+          </>
         ) : isLive ? (
           <Link
             className="dashboard-event-action"
@@ -324,6 +387,11 @@ function DashboardEventCard({ event }: { event: OrganizerDashboardEvent }) {
           </Link>
         ) : null}
       </div>
+      {event.reviewNote && (
+        <p className="dashboard-event-review-note">
+          Review note: {event.reviewNote}
+        </p>
+      )}
     </article>
   );
 }

@@ -15,13 +15,15 @@ export function EventPoster({
   className = "",
   badge = "Sample event",
 }: EventPosterProps) {
+  const hasImage = Boolean(event.posterImageUrl);
+
   return (
     <div
-      className={`event-poster poster-${event.posterTheme}${event.posterImageUrl ? " has-poster-image" : ""} ${className}`.trim()}
+      className={`event-poster poster-${event.posterTheme}${hasImage ? " has-poster-image" : ""} ${className}`.trim()}
       aria-label={`Event artwork for ${event.title}`}
       role="img"
     >
-      {event.posterImageUrl && (
+      {hasImage && event.posterImageUrl && (
         <Image
           alt=""
           className="poster-upload-image"
@@ -31,15 +33,19 @@ export function EventPoster({
           unoptimized
         />
       )}
-      <span className="poster-demo">{badge}</span>
-      <span className="poster-orb" aria-hidden="true" />
-      <span className="poster-graphic" aria-hidden="true" />
-      <span className="poster-type">
-        <small>{event.posterEyebrow}</small>
-        {event.posterTitle.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
-      </span>
+      {!hasImage && (
+        <>
+          <span className="poster-demo">{badge}</span>
+          <span className="poster-orb" aria-hidden="true" />
+          <span className="poster-graphic" aria-hidden="true" />
+          <span className="poster-type">
+            <small>{event.posterEyebrow}</small>
+            {event.posterTitle.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </span>
+        </>
+      )}
     </div>
   );
 }

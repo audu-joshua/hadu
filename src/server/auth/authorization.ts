@@ -1,10 +1,16 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { errors as joseErrors, createRemoteJWKSet, jwtVerify } from "jose";
-import { organizerMemberRoleEnum } from "@/server/db/schema";
+import {
+  organizerMemberRoleEnum,
+  organizerMembers,
+  organizers,
+  platformAdmins,
+} from "@/server/db/schema";
 import { getDatabase } from "@/server/db";
-import { organizerMembers, organizers } from "@/server/db/schema";
 import { auth } from "@/lib/auth/server";
+
+export const INITIAL_PLATFORM_ADMIN_EMAIL = "empire4josh@gmail.com";
 
 export type OrganizerMemberRole =
   (typeof organizerMemberRoleEnum.enumValues)[number];
@@ -13,7 +19,9 @@ export type OrganizerMembershipSummary = {
   organizerId: string;
   organizerSlug: string;
   organizerName: string;
+  organizerContactPhone: string | null;
   organizerStatus: string;
+  organizerReviewNote: string | null;
   role: OrganizerMemberRole;
 };
 
@@ -28,6 +36,20 @@ export async function getCurrentUser() {
   }
 
   return data?.user ?? null;
+}
+
+export async function isPlatformAdmin(userId: string) {
+  const [admin] = await getDatabase()
+    .select({ userId: platformAdmins.userId })
+    .from(platformAdmins)
+    .where(eq(platformAdmins.userId, userId))
+    .limit(1);
+
+  return Boolean(admin);
+}
+
+export function isInitialPlatformAdminEmail(email: string) {
+  return email.trim().toLowerCase() === INITIAL_PLATFORM_ADMIN_EMAIL;
 }
 
 export async function getRequestUser(request: Request) {
@@ -75,7 +97,9 @@ export async function getOrganizerMemberships(
       organizerId: organizerMembers.organizerId,
       organizerSlug: organizers.slug,
       organizerName: organizers.displayName,
+      organizerContactPhone: organizers.contactPhone,
       organizerStatus: organizers.status,
+      organizerReviewNote: organizers.reviewNote,
       role: organizerMembers.role,
     })
     .from(organizerMembers)

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AppLoader } from "@/components/app-loader";
+import { ButtonSpinner } from "@/components/button-spinner";
 import { authClient } from "@/lib/auth/client";
 
 export function SignOutButton() {
@@ -37,19 +37,7 @@ export function SignOutButton() {
   return (
     <div className="sign-out-control">
       <button className="button-secondary" disabled={pending} onClick={signOut}>
-        {pending ? (
-          <>
-            <AppLoader
-              inline
-              label="Signing out"
-              size="tiny"
-              variant="light"
-            />
-            Signing out...
-          </>
-        ) : (
-          "Sign out"
-        )}
+        {pending ? <ButtonSpinner label="Signing out" /> : "Sign out"}
       </button>
       {errorMessage && (
         <p className="auth-error" role="alert">

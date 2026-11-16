@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppLoader } from "@/components/app-loader";
+import { ButtonSpinner } from "@/components/button-spinner";
 import { authClient } from "@/lib/auth/client";
 import {
   formatEventDate,
@@ -26,12 +27,16 @@ type SavedEvent = NonNullable<CreateEventDraft["savedEvent"]>;
 
 type CreateEventReviewProps = {
   draftId: string;
+  onClose?: () => void;
 };
 
 const SERVER_DRAFT_SNAPSHOT = "\u0000server";
 const STORAGE_READ_ERROR = "\u0000error";
 
-export function CreateEventReview({ draftId }: CreateEventReviewProps) {
+export function CreateEventReview({
+  draftId,
+  onClose,
+}: CreateEventReviewProps) {
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const storedDraft = useSyncExternalStore(
     subscribeToDraftStorage,
@@ -87,8 +92,59 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
     };
   }, [draftId, shouldLoadPoster]);
 
+  async function saveDraftToAccount(currentDraft: CreateEventDraft) {
+    const requestBody = new FormData();
+    requestBody.append("event", JSON.stringify(currentDraft));
+    const posterFile = await getEventPosterDraft(draftId);
+    if (posterFile) {
+      requestBody.append("poster", posterFile, posterFile.name);
+    }
+
+    const response = await fetch("/api/v1/events", {
+      method: "POST",
+      body: requestBody,
+    });
+    const result: unknown = await response.json();
+    if (!response.ok) {
+      throw new Error(getApiErrorMessage(result));
+    }
+
+    const savedEvent = getSavedEvent(result);
+    if (!savedEvent) {
+      throw new Error("The event was not saved correctly. Please try again.");
+    }
+
+    const updatedDraft: CreateEventDraft = {
+      ...currentDraft,
+      savedEvent,
+    };
+    setDraftOverride({ draftId, draft: updatedDraft });
+    try {
+      window.localStorage.setItem(
+        `${EVENT_DRAFT_STORAGE_PREFIX}${draftId}`,
+        JSON.stringify(updatedDraft),
+      );
+    } catch {
+      setErrorMessage(
+        "Your event was saved to your account, but this browser could not update its local preview.",
+      );
+    }
+
+    if (posterFile) {
+      try {
+        await deleteEventPosterDraft(draftId);
+      } catch {
+        setErrorMessage(
+          "Your event was saved, but its local image copy could not be removed from this browser.",
+        );
+      }
+    }
+
+    return updatedDraft;
+  }
+
   async function saveDraft() {
-    if (!draft || saving || draft.savedEvent) {
+    if (!draft || saving || draft.savedEvent || draft.submittedForReview) {
       return;
     }
 
@@ -96,54 +152,63 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
     setErrorMessage(null);
 
     try {
-      const requestBody = new FormData();
-      requestBody.append("event", JSON.stringify(draft));
-      const posterFile = await getEventPosterDraft(draftId);
-      if (posterFile) {
-        requestBody.append("poster", posterFile, posterFile.name);
-      }
-
-      const response = await fetch("/api/v1/events", {
-        method: "POST",
-        body: requestBody,
-      });
-      const result: unknown = await response.json();
-      if (!response.ok) {
-        throw new Error(getApiErrorMessage(result));
-      }
-
-      const savedEvent = getSavedEvent(result);
-      if (!savedEvent) {
-        throw new Error("The event was not saved correctly. Please try again.");
-      }
-
-      const updatedDraft: CreateEventDraft = { ...draft, savedEvent };
-      setDraftOverride({ draftId, draft: updatedDraft });
-      try {
-        window.localStorage.setItem(
-          `${EVENT_DRAFT_STORAGE_PREFIX}${draftId}`,
-          JSON.stringify(updatedDraft),
-        );
-      } catch {
-        setErrorMessage(
-          "Your event was saved to your account, but this browser could not update its local preview.",
-        );
-      }
-
-      if (posterFile) {
-        try {
-          await deleteEventPosterDraft(draftId);
-        } catch {
-          setErrorMessage(
-            "Your event was saved, but its local image copy could not be removed from this browser.",
-          );
-        }
-      }
+      await saveDraftToAccount(draft);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
           ? error.message
           : "We could not save your event draft. Please try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveAndSubmit() {
+    if (!draft || saving || draft.submittedForReview) {
+      return;
+    }
+
+    setSaving(true);
+    setErrorMessage(null);
+
+    try {
+      const savedDraft = draft.savedEvent
+        ? draft
+        : await saveDraftToAccount(draft);
+      if (!savedDraft.savedEvent) {
+        throw new Error("The event was not saved correctly. Please try again.");
+      }
+
+      const response = await fetch(
+        `/api/v1/organizer/events/${encodeURIComponent(savedDraft.savedEvent.id)}/submit`,
+        { method: "POST" },
+      );
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(getApiErrorMessage(result));
+      }
+
+      const submittedDraft: CreateEventDraft = {
+        ...savedDraft,
+        submittedForReview: true,
+      };
+      setDraftOverride({ draftId, draft: submittedDraft });
+      try {
+        window.localStorage.setItem(
+          `${EVENT_DRAFT_STORAGE_PREFIX}${draftId}`,
+          JSON.stringify(submittedDraft),
+        );
+      } catch {
+        setErrorMessage(
+          "Your event was submitted for review, but this browser could not update the local preview.",
+        );
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "We could not submit your event for review. Please try again.",
       );
     } finally {
       setSaving(false);
@@ -191,26 +256,38 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
     posterImageUrl: draft.savedEvent?.posterImageUrl ?? posterPreview,
   };
   const returnTo = `/create-event/review/${draftId}`;
+  const editHref = draft.savedEvent
+    ? `/dashboard/events/${encodeURIComponent(draft.savedEvent.id)}/edit`
+    : `/create-event?draft=${encodeURIComponent(draftId)}`;
 
   return (
     <div className="event-creator">
       <EventCreatorChrome
-        backHref={
-          draft.savedEvent
-            ? "/dashboard"
-            : `/create-event?draft=${encodeURIComponent(draftId)}`
-        }
-        backLabel={draft.savedEvent ? "Back to your account" : "Edit event details"}
+        backHref={onClose ? undefined : editHref}
+        backLabel="Edit event details"
+        onClose={onClose}
         step={4}
       />
       <div className="event-creator-preview-content">
         <div className="event-creator-step">
           <p className="section-kicker">
-            {draft.savedEvent ? "Draft saved" : "Your private preview"}
+            {draft.submittedForReview
+              ? "Submitted for review"
+              : draft.savedEvent
+                ? "Draft saved"
+                : "Your private preview"}
           </p>
-          <h1>{draft.savedEvent ? "Your event is saved." : "Take a look."}</h1>
+          <h1>
+            {draft.submittedForReview
+              ? "Your event is in review."
+              : draft.savedEvent
+                ? "Your event is saved."
+                : "Take a look."}
+          </h1>
           <p className="event-creator-description">
-            {draft.savedEvent
+            {draft.submittedForReview
+              ? "Your event has been submitted directly to the review queue. It will stay private until approved."
+              : draft.savedEvent
               ? "This event is saved to your account as a private draft. It is not listed publicly."
               : "Review the event details before deciding whether to save them to an account."}
           </p>
@@ -332,44 +409,60 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
           </section>
           <aside className="create-event-save-panel">
             <p className="section-kicker">What happens next?</p>
-            {draft.savedEvent ? (
+            {draft.submittedForReview ? (
               <>
-                <h2>Private draft saved</h2>
+                <h2>Submitted for review</h2>
                 <p>
-                  Your event is attached to your organiser account. It will
-                  stay private until it has been reviewed.
+                  We’ll show the review status in your organizer dashboard.
+                  Your event will become public only after the required reviews.
                 </p>
-                <Link className="button-secondary" href="/dashboard">
+                <Link className="button-primary" href="/dashboard">
                   Go to your dashboard
                 </Link>
               </>
             ) : session?.user ? (
               <>
-                <h2>Save this event</h2>
+                <h2>{draft.savedEvent ? "Draft saved" : "Save or submit"}</h2>
                 <p>
-                  Save it to your account as a private draft. You can continue
-                  preparing it before it is reviewed.
+                  {draft.savedEvent
+                    ? "This event is attached to your organizer account and stays private until review."
+                    : "Save a private draft for later, or submit it directly for review."}
                 </p>
-                <button
-                  className="button-primary"
-                  disabled={saving}
-                  onClick={saveDraft}
-                  type="button"
-                >
-                  {saving ? (
-                    <>
-                      <AppLoader
-                        inline
-                        label="Saving event draft"
-                        size="tiny"
-                        variant="dark"
-                      />
-                      Saving draft…
-                    </>
+                <div className="create-event-review-actions">
+                  <Link className="button-secondary" href={editHref}>
+                    Edit event
+                  </Link>
+                  {draft.savedEvent ? (
+                    <p className="create-event-saved-note" role="status">
+                      Draft saved to your account
+                    </p>
                   ) : (
-                    "Save event draft"
+                    <button
+                      className="button-secondary"
+                      disabled={saving}
+                      onClick={saveDraft}
+                      type="button"
+                    >
+                      {saving ? (
+                        <ButtonSpinner label="Saving event draft" />
+                      ) : (
+                        "Save draft"
+                      )}
+                    </button>
                   )}
-                </button>
+                  <button
+                    className="button-primary"
+                    disabled={saving}
+                    onClick={saveAndSubmit}
+                    type="button"
+                  >
+                    {saving ? (
+                      <ButtonSpinner label="Submitting event for review" />
+                    ) : (
+                      "Save and submit"
+                    )}
+                  </button>
+                </div>
               </>
             ) : (
               <>
@@ -389,6 +482,9 @@ export function CreateEventReview({ draftId }: CreateEventReviewProps) {
                   href={`/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`}
                 >
                   I already have an account
+                </Link>
+                <Link className="button-secondary" href={editHref}>
+                  Edit event
                 </Link>
               </>
             )}
@@ -427,6 +523,8 @@ function isCreateEventDraft(value: unknown): value is CreateEventDraft {
     typeof draft.endTime === "string" &&
     typeof draft.venueName === "string" &&
     typeof draft.venueArea === "string" &&
+    (!("submittedForReview" in draft) ||
+      typeof draft.submittedForReview === "boolean") &&
     (!("ticketTypes" in draft) ||
       (Array.isArray(draft.ticketTypes) &&
         draft.ticketTypes.every(isCreateEventTicketDraft))) &&
@@ -445,7 +543,7 @@ function isSavedEvent(value: unknown): value is SavedEvent {
     "slug" in value &&
     typeof value.slug === "string" &&
     "status" in value &&
-    value.status === "draft" &&
+    (value.status === "draft" || value.status === "changes_requested") &&
     "posterImageUrl" in value &&
     (typeof value.posterImageUrl === "string" || value.posterImageUrl === null)
   );
@@ -518,7 +616,7 @@ function getSavedEvent(value: unknown): SavedEvent | null {
     !("slug" in data) ||
     typeof data.slug !== "string" ||
     !("status" in data) ||
-    data.status !== "draft" ||
+    (data.status !== "draft" && data.status !== "changes_requested") ||
     !("posterImageUrl" in data) ||
     (typeof data.posterImageUrl !== "string" && data.posterImageUrl !== null)
   ) {
@@ -528,7 +626,7 @@ function getSavedEvent(value: unknown): SavedEvent | null {
   return {
     id: data.id,
     slug: data.slug,
-    status: "draft",
+    status: data.status,
     posterImageUrl: data.posterImageUrl,
   };
 }

@@ -20,8 +20,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - Responsive Yola-focused event discovery, search, category filters, and a
   month calendar.
-- Event detail pages with local-time display, sample ticket types, and sharing
-  links.
+- Event detail pages with local-time display, sharing links, and guest checkout
+  for verified live events; sample listings remain non-purchasable.
 - A versioned, UI-independent public API that a mobile client can call:
   - `GET /api/v1/events?search=&category=&date=&page=1&pageSize=12`
   - `GET /api/v1/events/{slug}`
@@ -31,14 +31,25 @@ Open [http://localhost:3000](http://localhost:3000).
 - Neon Managed Better Auth provides email/password accounts and sessions.
 - Organiser access uses operator-assigned `owner`, `admin`, and `staff` roles.
 - The protected, mobile-responsive `/dashboard` shows an organiser's events,
-  draft statuses, and ticket capacity; owners and admins can edit private drafts.
+  review statuses, and ticket capacity; owners and admins can edit private
+  drafts and submit or resubmit them for review.
+- The protected `/admin` console supports event review, organiser verification,
+  dedicated event/organizer review workspaces, Paystack subaccount mapping,
+  and an audit trail. Platform-admin permissions are separate from organizer
+  roles.
 - Its pricing sheet presents a 5% flat fee on paid tickets, with no fixed
   per-ticket charge; free events are ₦0, with no subscription or setup fees.
-- The public `/pricing` page explains the planned rate and includes a revenue
-  calculator; checkout and fee collection are not live yet.
-- Sample event data is clearly labeled in the UI and API. Organisers can
-  configure ticket pricing and inventory; checkout and payment verification are
-  not enabled yet.
+- The public `/pricing` page explains the rate and includes a revenue
+  calculator. Verified live events support Paystack test-mode checkout,
+  ticket inventory holds, payment verification, and browser-based QR receipts.
+  Ticket receipts, review updates, and admin alerts are sent through Resend
+  when its credentials and webhook settings are configured. Buyers pay the
+  listed ticket total; Hadu's 5% share is split from that amount through the
+  organizer's Paystack-managed subaccount.
+- Sample event data is clearly labeled and cannot be purchased. Paid checkout
+  stays disabled until an admin configures a verified organizer's Paystack
+  subaccount code at `/admin/organizers`. Test-mode payments do not move real
+  money; refunds and check-in scanning are not implemented.
 
 ## Project layout
 
@@ -49,6 +60,7 @@ src/
   features/events/           Event UI, presentation types, and date helpers
   features/auth/             Account forms and signed-in UI
   server/events/             Event service, database repository, and seed data
+  server/payments/            Paystack initialization, verification, and settlement
   server/auth/               Session and organizer access checks
   server/db/                 Drizzle schema and Neon database client
 drizzle/                     Generated SQL migrations
@@ -73,15 +85,41 @@ Successful responses use
 The list endpoint also returns `pagination` with `page`, `pageSize`, `total`,
 and `pages`. Errors use
 `{ "error": { "code": "...", "message": "..." } }`.
-Only published, upcoming events from verified organisers are returned. The
-database is currently seeded with demo-only records and is not accepting real
-sales. Event responses include optional `endsAt` plus ticket quantity,
-availability dates, and per-order limits.
+Only published, upcoming events from verified organisers are returned. Demo
+events cannot be purchased, and live payments are not enabled. Event responses
+include optional `endsAt` plus ticket IDs, available inventory, availability
+dates, and per-order limits.
+
+Checkout is exposed as a versioned API so web and mobile clients can share the
+same inventory and payment rules:
+
+- `POST /api/v1/payments/checkout` reserves selected tickets and returns a
+  Paystack authorization URL, a unique payment reference, and an order access
+  token. Free orders are issued immediately.
+- `POST /api/v1/payments/verify` accepts that `reference` and `accessToken`,
+  verifies payment with Paystack, and returns the receipt and QR ticket tokens.
+  Keep the access token in the client session or secure device storage; it is
+  required to retrieve the order.
+- `POST /api/webhooks/paystack` receives Paystack `charge.success` events and
+  verifies their signatures before settlement.
+
+Set `PAYSTACK_SECRET_KEY` to a Paystack **test** secret (`sk_test_...`) in the
+app's local/deployment environment. Live keys are intentionally rejected while
+the business account is awaiting verification. The checkout return URL is the
+web app's `/checkout/return` page; mobile deep-link handoff is not configured.
+Paid events require an admin-managed Paystack subaccount code. The buyer is
+charged the ticket face value, the configured 5% Hadu share is passed as
+`transaction_charge`, and Paystack processing fees are assigned to Hadu's
+account. Hadu does not collect organizer bank details or expose Paystack
+secret keys in the admin UI.
 
 ## Neon database
 
-The app uses the pooled `DATABASE_URL` for Neon HTTP queries. Drizzle
-migrations use the direct `DATABASE_URL_UNPOOLED` connection. The local
+The app uses pooled `DATABASE_URL` with Neon's HTTP driver for stateless
+queries and a pooled WebSocket connection for interactive Drizzle transactions.
+This keeps inventory reservation, payment settlement, event submission, and
+review/audit writes atomic. Drizzle migrations use the direct
+`DATABASE_URL_UNPOOLED` connection. The local
 `.env.local` file is ignored by git and must not be committed.
 
 Use Neon development branches for schema and sample data work:
@@ -93,8 +131,12 @@ npm run db:migrate
 npm run db:seed:dev
 ```
 
-Migration, seed, and role assignment commands refuse to run except on the
-`dev` or `auth-dev` branch. Generate new SQL migrations after editing
+Seed and role-assignment commands refuse to run except on the `dev` or
+`auth-dev` branch. Database migrations are restricted to those branches by
+default; production migrations require the explicit
+`ALLOW_PRODUCTION_MIGRATIONS=true` opt-in, `NEON_BRANCH=production`, and a
+direct (unpooled) URL. The migration config loads production environment files
+only with that opt-in. Generate new SQL migrations after editing
 `src/server/db/schema.ts`, then review the generated SQL before applying it.
 The seed command is idempotent and only upserts the sample organisers, events,
 and ticket types.
@@ -103,11 +145,20 @@ and ticket types.
 
 The app uses Neon Managed Better Auth; passwords and sessions are managed by
 Neon, not stored in the application schema. `/auth/sign-up` and
-`/auth/sign-in` provide email/password account flows and send authenticated
-users directly to `/dashboard`. The protected dashboard lists events for
-organizer owners and admins; event submission for review and a platform-admin
-console are not implemented yet. Its pricing sheet displays the initial
-5%-per-paid-ticket model, but checkout and fee collection are not live yet.
+`/auth/sign-in` provide email/password account flows, email verification, and
+password reset. Successfully authenticated users continue to `/dashboard`.
+The protected dashboard lists events for
+organizer owners and admins. Platform admins review event submissions and
+organizer verification at `/admin`. The initial Super Admin is granted by an
+operator-only command on a development branch. Sign in as the intended account
+and visit `/admin/setup` to confirm its email and copy its user ID before
+running the command. Only `empire4josh@gmail.com` can access this setup page;
+other signed-in non-admin accounts receive a not-found page. The organizer
+dashboard links platform admins to `/admin` and other organizers to the public
+site. Do not grant the role unless the signed-in email is `empire4josh@gmail.com`.
+Its pricing sheet displays the initial
+5%-per-paid-ticket model. Payment initialization and verification are currently
+restricted to Paystack test mode.
 `/account` redirects to the dashboard.
 
 `neon.ts` enables Auth. The development branch must be provisioned with
@@ -116,6 +167,29 @@ console are not implemented yet. Its pricing sheet displays the initial
 `NEON_AUTH_COOKIE_SECRET` (at least 32 characters) locally and in the app host.
 Do not deploy the Auth policy to production until the production branch and
 host environment are configured.
+
+## Email delivery
+
+The app sends branded transactional email through Resend. Set
+`RESEND_API_KEY` in the local and deployment environments, and verify
+`hadu.com.ng` in Resend before using the default sender
+`Hadu <hello@hadu.com.ng>`. Optionally set `HADU_EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` (defaults to
+`hello@hadu.com.ng`), and `NEXT_PUBLIC_APP_URL` (defaults to
+`https://hadu.com.ng`).
+
+The Neon Auth webhook at `/api/webhooks/neon-auth` verifies Neon signatures and
+sends welcome and OTP emails. After deploying the endpoint to a public HTTPS
+URL, configure the webhook separately for each Neon branch with the
+`user.created` and `send.otp` events. Keep `send.otp` disabled until
+`RESEND_API_KEY` and the verified sender are present in that deployment.
+Enable sign-up email verification with verification codes on the same Neon
+branch to enforce verification for new accounts. Until the webhook is
+configured, Neon uses its default auth-email delivery.
+
+Event submissions and review decisions notify the event contact email. Paid
+orders notify the buyer with ticket QR codes and send an admin alert. These
+application emails do not change the result of a successful payment or review
+if Resend is unavailable; delivery failures are logged on the server.
 
 Organisers can start an event draft at `/create-event` without an account. The
 creator opens as a full-screen flow for event basics and an optional poster,
@@ -127,8 +201,8 @@ signing up or signing in. Saving it to an account creates an unverified
 organiser profile and an `owner` membership; the event and its ticket types
 stay private as a `draft` until it is reviewed. Pre-sign-up drafts are
 browser-local and are not available on another device. Saved private drafts
-can be edited from the organizer dashboard; submission for review is not
-implemented yet.
+can be edited and submitted from the organizer dashboard. Events returned for
+changes can be edited and resubmitted.
 
 Organiser membership is stored separately from authentication with the roles
 `owner`, `admin`, and `staff`. Creating a draft can only create an `owner`
@@ -144,13 +218,24 @@ npm run db:grant-organizer-role -- <organizer-slug> <user-id> <owner|admin|staff
 Server-side membership checks protect organizer member-list access; both
 owner and admin can view members, while staff cannot. API handlers perform
 their own authorization checks rather than relying on page redirects.
+Platform admin actions independently check the `platform_admins` table,
+validate review-state transitions, and append audit records. Admin access
+cannot be granted by changing an organizer membership.
 Mobile clients can use Neon Auth's JWT endpoint and send
 `Authorization: Bearer <token>` to the authenticated API; the backend verifies
 the token with the branch JWKS before checking organizer membership.
 
-Neon HTTP is used for the current stateless event reads. Ticket checkout and
-inventory reservations are not implemented; when they are, use a transaction-
-capable Neon connection for atomic inventory operations.
+Apply the admin schema on the `dev` or `auth-dev` Neon branch, then sign in
+locally as `empire4josh@gmail.com` and open `/admin/setup`. Confirm the account
+email and run the displayed command from the project directory. The grant
+script refuses branches outside `dev` and `auth-dev`, and allows only the first
+admin grant. Other non-admin accounts cannot view the setup command or admin
+dashboard. Admin review actions are available at `/admin`; each action
+requires a note when requesting changes or rejecting an organizer or event.
+
+The WebSocket transaction pool is reused across server requests and is capped
+at one connection per app process. Keep checkout, ticket issuance, and any
+future check-in validation server-authoritative for web and mobile clients.
 
 ## Checks
 

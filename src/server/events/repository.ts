@@ -23,6 +23,7 @@ import { getEventPosterUrl } from "@/server/storage/event-posters";
 type EventRow = {
   event: typeof events.$inferSelect;
   organizerName: string;
+  paystackSubaccountCode: string | null;
 };
 
 export type EventRepository = {
@@ -40,7 +41,11 @@ export const databaseEventRepository: EventRepository = {
       .innerJoin(organizers, eq(events.organizerId, organizers.id))
       .where(where);
     const rows = await database
-      .select({ event: events, organizerName: organizers.displayName })
+      .select({
+        event: events,
+        organizerName: organizers.displayName,
+        paystackSubaccountCode: organizers.paystackSubaccountCode,
+      })
       .from(events)
       .innerJoin(organizers, eq(events.organizerId, organizers.id))
       .where(where)
@@ -66,7 +71,11 @@ export const databaseEventRepository: EventRepository = {
 
   async findPublishedEventBySlug(slug) {
     const [row] = await getDatabase()
-      .select({ event: events, organizerName: organizers.displayName })
+      .select({
+        event: events,
+        organizerName: organizers.displayName,
+        paystackSubaccountCode: organizers.paystackSubaccountCode,
+      })
       .from(events)
       .innerJoin(organizers, eq(events.organizerId, organizers.id))
       .where(
@@ -85,9 +94,12 @@ export const databaseEventRepository: EventRepository = {
 
     const ticketRows = await getDatabase()
       .select({
+        id: ticketTypes.id,
         name: ticketTypes.name,
         price: ticketTypes.priceNgn,
         quantity: ticketTypes.quantity,
+        soldQuantity: ticketTypes.soldQuantity,
+        reservedQuantity: ticketTypes.reservedQuantity,
         salesStartAt: ticketTypes.salesStartAt,
         salesEndAt: ticketTypes.salesEndAt,
         minPerOrder: ticketTypes.minPerOrder,
@@ -145,10 +157,13 @@ async function findTicketTypesByEventIds(eventIds: string[]) {
 
   const rows = await getDatabase()
     .select({
+      id: ticketTypes.id,
       eventId: ticketTypes.eventId,
       name: ticketTypes.name,
       price: ticketTypes.priceNgn,
       quantity: ticketTypes.quantity,
+      soldQuantity: ticketTypes.soldQuantity,
+      reservedQuantity: ticketTypes.reservedQuantity,
       salesStartAt: ticketTypes.salesStartAt,
       salesEndAt: ticketTypes.salesEndAt,
       minPerOrder: ticketTypes.minPerOrder,
@@ -195,24 +210,31 @@ function toEventRecord(
     posterImageUrl: row.event.posterImageKey
       ? getEventPosterUrl(row.event.posterImageKey)
       : null,
+    payoutReady: Boolean(row.paystackSubaccountCode),
     status: "published",
     isDemo: row.event.isDemo,
   };
 }
 
 function toEventTicketType(ticket: {
+  id: string;
   name: string;
   price: number;
   quantity: number;
+  soldQuantity: number;
+  reservedQuantity: number;
   salesStartAt: Date | null;
   salesEndAt: Date | null;
   minPerOrder: number;
   maxPerOrder: number;
 }): EventTicketType {
   return {
+    id: ticket.id,
     name: ticket.name,
     price: ticket.price,
     quantity: ticket.quantity,
+    availableQuantity:
+      ticket.quantity - ticket.soldQuantity - ticket.reservedQuantity,
     salesStartAt: ticket.salesStartAt?.toISOString() ?? null,
     salesEndAt: ticket.salesEndAt?.toISOString() ?? null,
     minPerOrder: ticket.minPerOrder,

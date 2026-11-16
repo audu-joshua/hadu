@@ -66,10 +66,11 @@ export type CreateEventDraft = {
   venueName: string;
   venueArea: string;
   ticketTypes?: CreateEventTicketDraft[];
+  submittedForReview?: boolean;
   savedEvent?: {
     id: string;
     slug: string;
-    status: "draft";
+    status: "draft" | "changes_requested";
     posterImageUrl: string | null;
   };
 };

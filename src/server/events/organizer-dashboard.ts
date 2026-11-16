@@ -27,6 +27,7 @@ export type OrganizerDashboardEvent = {
   venueName: string;
   venueArea: string;
   status: (typeof eventStatusEnum.enumValues)[number];
+  reviewNote: string | null;
   organizerName: string;
   organizerStatus: (typeof organizerStatusEnum.enumValues)[number];
   ticketTypeCount: number;
@@ -60,6 +61,7 @@ export async function getOrganizerDashboardData(
       venueName: events.venueName,
       venueArea: events.venueArea,
       status: events.status,
+      reviewNote: events.reviewNote,
       organizerName: organizers.displayName,
       organizerStatus: organizers.status,
     })
@@ -112,6 +114,7 @@ export async function getEditableOrganizerEvent(
     .select({
       id: events.id,
       slug: events.slug,
+      status: events.status,
       title: events.title,
       description: events.description,
       category: events.category,
@@ -131,7 +134,7 @@ export async function getEditableOrganizerEvent(
     .where(
       and(
         eq(events.id, eventId),
-        eq(events.status, "draft"),
+        inArray(events.status, ["draft", "changes_requested"]),
         eq(organizerMembers.userId, userId),
         inArray(organizerMembers.role, ["owner", "admin"]),
       ),
@@ -192,7 +195,10 @@ export async function getEditableOrganizerEvent(
     savedEvent: {
       id: event.id,
       slug: event.slug,
-      status: "draft",
+      status:
+        event.status === "changes_requested"
+          ? "changes_requested"
+          : "draft",
       posterImageUrl: event.posterImageKey
         ? getEventPosterUrl(event.posterImageKey)
         : null,
