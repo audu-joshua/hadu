@@ -28,6 +28,7 @@ export type OrganizerDashboardEvent = {
   venueArea: string;
   status: (typeof eventStatusEnum.enumValues)[number];
   reviewNote: string | null;
+  updatedAt: Date;
   organizerName: string;
   organizerStatus: (typeof organizerStatusEnum.enumValues)[number];
   ticketTypeCount: number;
@@ -62,6 +63,7 @@ export async function getOrganizerDashboardData(
       venueArea: events.venueArea,
       status: events.status,
       reviewNote: events.reviewNote,
+      updatedAt: events.updatedAt,
       organizerName: organizers.displayName,
       organizerStatus: organizers.status,
     })

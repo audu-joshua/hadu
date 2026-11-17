@@ -68,6 +68,10 @@ export const organizers = pgTable(
     slug: varchar("slug", { length: 120 }).notNull(),
     displayName: varchar("display_name", { length: 160 }).notNull(),
     contactPhone: varchar("contact_phone", { length: 30 }),
+    payoutBankName: varchar("payout_bank_name", { length: 120 }),
+    payoutBankCode: varchar("payout_bank_code", { length: 32 }),
+    payoutAccountName: varchar("payout_account_name", { length: 160 }),
+    payoutAccountNumber: varchar("payout_account_number", { length: 32 }),
     paystackSubaccountCode: varchar("paystack_subaccount_code", { length: 80 }),
     status: organizerStatusEnum("status").notNull().default("unverified"),
     reviewNote: text("review_note"),
@@ -362,9 +366,59 @@ export const organizerMembers = pgTable(
   ],
 );
 
+export const organizerPayoutOtpChallenges = pgTable(
+  "organizer_payout_otp_challenges",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizerId: uuid("organizer_id")
+      .notNull()
+      .references(() => organizers.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    codeHash: text("code_hash").notNull(),
+    payoutTargetHash: text("payout_target_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("organizer_payout_otp_challenges_owner_idx").on(
+      table.organizerId,
+      table.userId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const organizerAuditLogs = pgTable(
+  "organizer_audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizerId: uuid("organizer_id")
+      .notNull()
+      .references(() => organizers.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    action: varchar("action", { length: 64 }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("organizer_audit_logs_owner_idx").on(
+      table.organizerId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const organizersRelations = relations(organizers, ({ many }) => ({
   events: many(events),
   members: many(organizerMembers),
+  payoutOtpChallenges: many(organizerPayoutOtpChallenges),
+  auditLogs: many(organizerAuditLogs),
 }));
 
 export const eventsRelations = relations(events, ({ one, many }) => ({
@@ -387,6 +441,26 @@ export const organizerMembersRelations = relations(
   ({ one }) => ({
     organizer: one(organizers, {
       fields: [organizerMembers.organizerId],
+      references: [organizers.id],
+    }),
+  }),
+);
+
+export const organizerPayoutOtpChallengesRelations = relations(
+  organizerPayoutOtpChallenges,
+  ({ one }) => ({
+    organizer: one(organizers, {
+      fields: [organizerPayoutOtpChallenges.organizerId],
+      references: [organizers.id],
+    }),
+  }),
+);
+
+export const organizerAuditLogsRelations = relations(
+  organizerAuditLogs,
+  ({ one }) => ({
+    organizer: one(organizers, {
+      fields: [organizerAuditLogs.organizerId],
       references: [organizers.id],
     }),
   }),

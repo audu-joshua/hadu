@@ -59,23 +59,86 @@ export default async function EventPage({ params }: EventPageProps) {
         </div>
       )}
       <SiteHeader />
-      <main className="event-detail">
-        <Link className="back-link" href="/">
-          <span aria-hidden="true" className="back-link-icon">
-            <ChevronLeftIcon />
-          </span>
-          Back to events
-        </Link>
-        <div className="detail-layout">
-          <div>
-            <EventPoster event={event} className="detail-poster" />
-            <div className="detail-content">
-              <p className="event-card-meta">
-                <span>{event.category}</span>
-                <span>{event.isDemo ? "Sample event" : "Live event"}</span>
+      <main className="event-detail event-detail-editorial">
+        <div className="event-detail-topline">
+          <Link className="back-link" href="/events">
+            <span aria-hidden="true" className="back-link-icon">
+              <ChevronLeftIcon />
+            </span>
+            All events
+          </Link>
+          <span>HADU / EVENT NOTES</span>
+        </div>
+
+        <section aria-labelledby="event-title" className="event-detail-hero">
+          <div aria-hidden="true" className="event-detail-hero-art">
+            <EventPoster
+              badge=""
+              className="event-detail-artwork"
+              event={event}
+            />
+          </div>
+          <span aria-hidden="true" className="event-detail-hero-shade" />
+          <div className="event-detail-hero-copy">
+            <p className="event-detail-eyebrow">
+              <span>{event.category}</span>
+              <span>{event.isDemo ? "Preview listing" : "Yola, Adamawa"}</span>
+            </p>
+            <h1 id="event-title">{event.title}</h1>
+            <p className="event-detail-hero-summary">{event.summary}</p>
+            <div className="event-detail-hero-facts">
+              <p>
+                <CalendarIcon />
+                <span>
+                  {formatEventDate(event.startsAt)} ·{" "}
+                  {formatEventTime(event.startsAt)}
+                </span>
               </p>
-              <h1>{event.title}</h1>
-              <p className="detail-summary">{event.description}</p>
+              <p>
+                <LocationIcon />
+                <span>
+                  {event.venue.name}, {event.venue.area}
+                </span>
+              </p>
+            </div>
+            <div className="event-detail-hero-actions">
+              <a className="event-detail-ticket-link" href="#tickets">
+                <span>Get tickets</span>
+                <strong>
+                  {lowestPrice === null
+                    ? "See options"
+                    : lowestPrice === 0
+                      ? "Free"
+                      : `From ${formatNaira(lowestPrice)}`}
+                </strong>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <ShareButton
+                title={event.title}
+                text={`Take a look at ${event.title} in Yola.`}
+                path={`/events/${event.slug}`}
+              />
+            </div>
+          </div>
+          <span className="event-detail-hero-index">HADU · 01</span>
+        </section>
+
+        <div className="event-detail-content-grid">
+          <div className="event-detail-main">
+            <section aria-labelledby="event-about-heading" className="event-detail-about">
+              <p className="section-kicker">Before you go</p>
+              <h2 id="event-about-heading">What it’s about</h2>
+              <p>{event.description}</p>
+            </section>
+
+            <section
+              aria-labelledby="event-details-heading"
+              className="event-detail-information"
+            >
+              <div className="event-detail-section-heading">
+                <p className="section-kicker">The useful details</p>
+                <h2 id="event-details-heading">Make the plan.</h2>
+              </div>
               <ul className="detail-facts">
                 <li className="detail-fact">
                   <span className="fact-icon" aria-hidden="true">
@@ -146,17 +209,20 @@ export default async function EventPage({ params }: EventPageProps) {
                   </li>
                 )}
               </ul>
-              <ShareButton
-                title={event.title}
-                text={`Take a look at ${event.title} in Yola.`}
-                path={`/events/${event.slug}`}
-              />
-            </div>
+            </section>
           </div>
-          <aside className="ticket-panel" aria-label="Ticket options">
+
+          <aside
+            aria-label="Ticket options"
+            className="ticket-panel event-ticket-panel"
+            id="tickets"
+          >
             <div className="ticket-panel-top">
-              <strong>Tickets</strong>
-              <span>{event.isDemo ? "Sample prices" : "Secure checkout"}</span>
+              <div>
+                <span className="section-kicker">Your way in</span>
+                <strong>Choose your ticket</strong>
+              </div>
+              <span>{event.isDemo ? "Preview" : "Secure checkout"}</span>
             </div>
             {event.isDemo ? (
               <>
@@ -176,7 +242,7 @@ export default async function EventPage({ params }: EventPageProps) {
                   Ticket sales are not open yet
                 </button>
                 <p className="ticket-note">
-                  Checkout and payment are not enabled for sample events.
+                  Checkout is not enabled for sample events.
                 </p>
                 <p className="ticket-note">
                   {lowestPrice === null

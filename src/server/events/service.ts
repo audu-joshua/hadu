@@ -11,6 +11,12 @@ export async function getPublishedEvents(
   return databaseEventRepository.findPublishedEvents(filters);
 }
 
+export async function getRecentlyPublishedEvents(
+  limit: number,
+): Promise<EventRecord[]> {
+  return databaseEventRepository.findRecentlyPublishedEvents(limit);
+}
+
 export async function getPublishedEventBySlug(
   slug: string,
 ): Promise<EventRecord | null> {

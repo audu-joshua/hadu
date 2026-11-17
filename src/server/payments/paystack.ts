@@ -715,7 +715,7 @@ async function verifyPaystack(reference: string): Promise<PaystackTransaction> {
   };
 }
 
-async function readPaystackResponse(response: Response) {
+export async function readPaystackResponse(response: Response) {
   let payload: unknown;
   try {
     payload = await response.json();
@@ -748,7 +748,7 @@ async function readPaystackResponse(response: Response) {
   return payload as { data: unknown };
 }
 
-function getPaystackSecret() {
+export function getPaystackSecret() {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret || !secret.startsWith("sk_test_")) {
     throw new PaymentError(

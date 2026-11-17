@@ -85,6 +85,36 @@ export async function sendAuthOtpEmail(input: {
   });
 }
 
+export async function sendOrganizerPayoutOtpEmail(input: {
+  email: string;
+  name: string;
+  organizerName: string;
+  bankName: string;
+  accountLastFour: string;
+  code: string;
+  challengeId: string;
+}) {
+  if (!/^\d{6}$/.test(input.code)) {
+    throw new Error("The payout verification code is invalid.");
+  }
+
+  const greeting = input.name.trim()
+    ? `Hi ${escapeEmailHtml(input.name.trim())},`
+    : "Hello,";
+  const content = `<p style="color:#4d6478;line-height:1.7;">${greeting}</p>
+    <p style="color:#4d6478;line-height:1.7;">Use this code to confirm the payout account change for <strong>${escapeEmailHtml(input.organizerName)}</strong>.</p>
+    <p style="margin:24px 0;padding:18px;border-radius:12px;background:#f4f8f8;color:#0e2a47;font-size:30px;font-weight:800;letter-spacing:8px;text-align:center;">${input.code}</p>
+    <p style="color:#4d6478;line-height:1.7;">Requested account: ${escapeEmailHtml(input.bankName)} ending in ${escapeEmailHtml(input.accountLastFour)}.</p>
+    <p style="color:#4d6478;font-size:13px;line-height:1.7;">This code expires in 10 minutes. If you did not request this change, ignore this email and secure your account.</p>`;
+
+  await sendHaduEmail({
+    to: input.email,
+    subject: "Confirm your Hadu payout account",
+    html: renderEmailLayout("Confirm your payout account", content),
+    idempotencyKey: `organizer-payout-${input.challengeId}`,
+  });
+}
+
 export async function sendTicketReceiptEmail(input: {
   email: string;
   event: string;

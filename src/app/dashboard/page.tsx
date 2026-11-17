@@ -4,8 +4,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppLoader } from "@/components/app-loader";
+import {
+  DashboardHeader,
+  type DashboardNotification,
+} from "@/features/dashboard/components/dashboard-header";
 import { DashboardNavigation } from "@/features/dashboard/components/dashboard-navigation";
 import { OrganizerContactForm } from "@/features/dashboard/components/organizer-contact-form";
+import { OrganizerPayoutForm } from "@/features/dashboard/components/organizer-payout-form";
 import { SubmitEventAction } from "@/features/dashboard/components/submit-event-action";
 import { getCreateEventReturnPath } from "@/features/auth/return-path";
 import { formatEventDate, formatEventTime } from "@/features/events/date-utils";
@@ -66,6 +71,45 @@ async function DashboardContent({
   const canManageEvents = dashboard.memberships.some(
     ({ role }) => role === "owner" || role === "admin",
   );
+  const notifications: DashboardNotification[] = [
+    ...dashboard.memberships.flatMap((membership) =>
+      ["pending_review", "changes_requested", "rejected"].includes(
+        membership.organizerStatus,
+      )
+        ? [{
+            id: `organizer-${membership.organizerId}`,
+            title:
+              membership.organizerStatus === "pending_review"
+                ? "Organizer profile under review"
+                : membership.organizerStatus === "changes_requested"
+                  ? "Organizer profile needs changes"
+                  : "Organizer profile was not approved",
+            detail: membership.organizerReviewNote,
+            href: "#organizer-profile-section",
+            date: null,
+          }]
+        : [],
+    ),
+    ...dashboard.events.flatMap((event) =>
+      ["pending_review", "changes_requested", "rejected"].includes(event.status)
+        ? [{
+            id: `event-${event.id}`,
+            title:
+              event.status === "pending_review"
+                ? `${event.title} is under review`
+                : event.status === "changes_requested"
+                  ? `Changes requested for ${event.title}`
+                  : `${event.title} was not approved`,
+            detail: event.reviewNote,
+            href:
+              event.status === "changes_requested"
+                ? `/dashboard/events/${encodeURIComponent(event.id)}/edit`
+                : "#events",
+            date: event.updatedAt.toISOString(),
+          }]
+        : [],
+    ),
+  ];
   const ticketTypeCount = dashboard.events.reduce(
     (total, event) => total + event.ticketTypeCount,
     0,
@@ -92,22 +136,15 @@ async function DashboardContent({
       <DashboardNavigation userName={user.name || "Organizer"} />
       <main className="organizer-dashboard-main">
         <div className="dashboard-content">
+          <DashboardHeader
+            notifications={notifications}
+            platformAdmin={platformAdmin}
+          />
           <header className="dashboard-heading">
             <div>
               <p className="section-kicker">Organizer workspace</p>
               <h1>Welcome, {user.name || "organizer"}.</h1>
               <p>Manage your events and see what needs attention.</p>
-            </div>
-            <div className="dashboard-heading-actions">
-              <Link className="button-primary" href="/create-event">
-                Create an event
-              </Link>
-              <Link
-                className="dashboard-event-action dashboard-platform-link"
-                href={platformAdmin ? "/admin" : "/"}
-              >
-                {platformAdmin ? "Admin dashboard" : "View public site"}
-              </Link>
             </div>
           </header>
 
@@ -123,32 +160,6 @@ async function DashboardContent({
             </aside>
           )}
 
-          {dashboard.memberships.some(
-            ({ organizerStatus }) => organizerStatus !== "verified",
-          ) && (
-            <aside className="dashboard-notice" role="status">
-              <strong>
-                {dashboard.memberships.some(
-                  ({ organizerStatus }) =>
-                    organizerStatus === "changes_requested",
-                )
-                  ? "Your organizer profile needs changes."
-                  : "Your organizer profile needs review."}
-              </strong>
-              <span>
-                Submitted events remain private until both the organizer
-                profile and event are approved.
-              </span>
-              {dashboard.memberships
-                .filter(({ organizerReviewNote }) => organizerReviewNote)
-                .map(({ organizerId, organizerReviewNote }) => (
-                  <span key={organizerId}>
-                    Review note: {organizerReviewNote}
-                  </span>
-                ))}
-            </aside>
-          )}
-
           {canManageEvents ? (
             <>
               <section aria-label="Event overview" className="dashboard-stats">
@@ -161,13 +172,14 @@ async function DashboardContent({
               <section
                 aria-labelledby="dashboard-contact-heading"
                 className="dashboard-profile-section"
+                id="organizer-profile-section"
               >
                 <div className="dashboard-section-heading">
                   <div>
                     <p className="section-kicker">Organizer profile</p>
-                    <h2 id="dashboard-contact-heading">Contact phone</h2>
+                    <h2 id="dashboard-contact-heading">Contact & payout details</h2>
                   </div>
-                  <span>Optional profile detail</span>
+                  <span>Updates are verified before payout changes</span>
                 </div>
                 <p className="dashboard-profile-description">
                   Save a phone number for your organizer profile. We’ll prefill
@@ -180,12 +192,22 @@ async function DashboardContent({
                       ({ role }) => role === "owner" || role === "admin",
                     )
                     .map((membership) => (
-                      <OrganizerContactForm
-                        initialPhone={membership.organizerContactPhone}
-                        key={membership.organizerId}
-                        organizerId={membership.organizerId}
-                        organizerName={membership.organizerName}
-                      />
+                      <div className="dashboard-organizer-settings" key={membership.organizerId}>
+                        <OrganizerContactForm
+                          initialPhone={membership.organizerContactPhone}
+                          organizerId={membership.organizerId}
+                          organizerName={membership.organizerName}
+                        />
+                        <OrganizerPayoutForm
+                          hasPaystackSubaccount={membership.hasPaystackSubaccount}
+                          initialAccountLastFour={membership.payoutAccountNumberLastFour}
+                          initialAccountName={membership.payoutAccountName}
+                          initialBankCode={membership.payoutBankCode}
+                          initialBankName={membership.payoutBankName}
+                          organizerId={membership.organizerId}
+                          organizerName={membership.organizerName}
+                        />
+                      </div>
                     ))}
                 </div>
               </section>

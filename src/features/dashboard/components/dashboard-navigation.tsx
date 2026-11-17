@@ -1,104 +1,109 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { HaduWordmark } from "@/components/hadu-wordmark";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
 
-export function DashboardNavigation({ userName }: { userName: string }) {
+export function DashboardNavigation({
+  userName,
+}: {
+  userName: string;
+}) {
   return (
-    <>
-      <aside className="dashboard-sidebar">
-        <div className="dashboard-sidebar-top">
-          <Link
-            aria-label="hadu. organizer dashboard"
-            className="dashboard-brand"
-            href="/dashboard"
-          >
-            <HaduWordmark />
-          </Link>
-          <div className="dashboard-sidebar-account">
-            <span className="dashboard-account-avatar" aria-hidden="true">
-              {userName.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="dashboard-account-name">{userName}</span>
-            <SignOutButton />
-          </div>
+    <aside className="dashboard-sidebar">
+      <div className="dashboard-sidebar-top">
+        <Link
+          aria-label="hadu. organizer dashboard"
+          className="dashboard-brand"
+          href="/dashboard"
+        >
+          <Image
+            alt=""
+            className="dashboard-brand-image"
+            height={1416}
+            src="/hadu-brand-assets (1)/1-wordmark/hadu-wordmark-color-light.svg"
+            width={3026}
+          />
+        </Link>
+        <div className="dashboard-sidebar-account">
+          <span className="dashboard-account-avatar" aria-hidden="true">
+            {userName.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="dashboard-account-name">{userName}</span>
+          <SignOutButton />
         </div>
+      </div>
 
-        <nav aria-label="Organizer workspace" className="dashboard-nav">
-          <p className="dashboard-nav-heading">Workspace</p>
-          <Link
-            aria-current="page"
-            className="dashboard-nav-item is-active"
-            href="/dashboard"
-          >
-            <DashboardIcon />
-            <span>Dashboard</span>
-          </Link>
-          <a className="dashboard-nav-item" href="#events">
-            <EventsIcon />
-            <span>Events</span>
-          </a>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Ticket management is coming soon"
-          >
-            <TicketIcon />
-            <span>Tickets</span>
-            <small>Coming soon</small>
-          </span>
+      <nav aria-label="Organizer workspace" className="dashboard-nav">
+        <p className="dashboard-nav-heading">Workspace</p>
+        <Link
+          aria-current="page"
+          className="dashboard-nav-item is-active"
+          href="/dashboard"
+        >
+          <DashboardIcon />
+          <span>Dashboard</span>
+        </Link>
+        <a className="dashboard-nav-item" href="#events">
+          <EventsIcon />
+          <span>Events</span>
+        </a>
+        <a className="dashboard-nav-item" href="#notifications">
+          <NotificationIcon />
+          <span>Notifications</span>
+        </a>
+        <span
+          aria-disabled="true"
+          className="dashboard-nav-item is-unavailable"
+          title="Ticket management is coming soon"
+        >
+          <TicketIcon />
+          <span>Tickets</span>
+          <small>Coming soon</small>
+        </span>
 
-          <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
-            Management
-          </p>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Team management is coming soon"
-          >
-            <TeamIcon />
-            <span>Team</span>
-            <small>Coming soon</small>
-          </span>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Earnings are coming soon"
-          >
-            <EarningsIcon />
-            <span>Earnings</span>
-            <small>Coming soon</small>
-          </span>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Reports are coming soon"
-          >
-            <ReportsIcon />
-            <span>Reports</span>
-            <small>Coming soon</small>
-          </span>
+        <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
+          Management
+        </p>
+        <span
+          aria-disabled="true"
+          className="dashboard-nav-item is-unavailable"
+          title="Team management is coming soon"
+        >
+          <TeamIcon />
+          <span>Team</span>
+          <small>Coming soon</small>
+        </span>
+        <span
+          aria-disabled="true"
+          className="dashboard-nav-item is-unavailable"
+          title="Earnings are coming soon"
+        >
+          <EarningsIcon />
+          <span>Earnings</span>
+          <small>Coming soon</small>
+        </span>
+        <span
+          aria-disabled="true"
+          className="dashboard-nav-item is-unavailable"
+          title="Reports are coming soon"
+        >
+          <ReportsIcon />
+          <span>Reports</span>
+          <small>Coming soon</small>
+        </span>
 
-          <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
-            Account
-          </p>
-          <PricingMenuItem className="dashboard-nav-item dashboard-nav-button">
-            <PricingIcon />
-            <span>Pricing</span>
-          </PricingMenuItem>
-        </nav>
+        <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
+          Account
+        </p>
+        <PricingMenuItem className="dashboard-nav-item dashboard-nav-button">
+          <PricingIcon />
+          <span>Pricing</span>
+        </PricingMenuItem>
+      </nav>
 
-        <div className="dashboard-sidebar-bottom">
-          <p>Every great event starts with an idea.</p>
-          <Link className="dashboard-sidebar-cta" href="/create-event">
-            Create an event
-            <span aria-hidden="true">+</span>
-          </Link>
-        </div>
-      </aside>
-    </>
+    </aside>
   );
 }
 
@@ -162,6 +167,14 @@ function PricingIcon() {
     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
       <circle cx="10" cy="10" r="7" />
       <path d="M12.5 7.5c-.4-.7-1.2-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.3 4.4 1 4.4 3.4 0 1-.9 1.8-2.3 1.8-1 0-1.9-.4-2.4-1.2M10.1 5v10" />
+    </svg>
+  );
+}
+
+function NotificationIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <path d="M15.5 7.7a5.5 5.5 0 0 0-11 0c0 6.3-2 6.3-2 7.4h15c0-1.1-2-1.1-2-7.4ZM8 17.2h4" />
     </svg>
   );
 }

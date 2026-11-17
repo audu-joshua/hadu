@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthNavigation } from "@/features/auth/components/auth-navigation";
 import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
-import { HaduWordmark } from "./hadu-wordmark";
 
 export function SiteHeader() {
   const [compact, setCompact] = useState(false);
@@ -13,24 +12,26 @@ export function SiteHeader() {
   const [organizerMenuOpen, setOrganizerMenuOpen] = useState(false);
 
   useEffect(() => {
-    const hero = document.querySelector(".hero-wrap, .pricing-hero");
-    if (!(hero instanceof HTMLElement)) {
-      return;
-    }
-    const heroElement = hero;
-
+    const heroSelector =
+      ".hero-wrap, .pricing-hero, .events-featured, .event-detail-hero";
     const mediaQuery = window.matchMedia("(min-width: 721px)");
     let observer: IntersectionObserver | undefined;
+    let heroElement: HTMLElement | null = null;
 
-    function updateCompactNavigation() {
-      observer?.disconnect();
-      observer = undefined;
-
-      if (!mediaQuery.matches) {
+    function observeHero() {
+      const nextHero = document.querySelector<HTMLElement>(heroSelector);
+      if (!mediaQuery.matches || !nextHero) {
+        observer?.disconnect();
+        observer = undefined;
+        heroElement = nextHero;
         setCompact(false);
         return;
       }
-
+      if (nextHero === heroElement && observer) {
+        return;
+      }
+      observer?.disconnect();
+      heroElement = nextHero;
       observer = new IntersectionObserver(
         ([entry]) => {
           setCompact(
@@ -42,11 +43,14 @@ export function SiteHeader() {
       observer.observe(heroElement);
     }
 
-    updateCompactNavigation();
-    mediaQuery.addEventListener("change", updateCompactNavigation);
+    const mutations = new MutationObserver(observeHero);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    observeHero();
+    mediaQuery.addEventListener("change", observeHero);
     return () => {
       observer?.disconnect();
-      mediaQuery.removeEventListener("change", updateCompactNavigation);
+      mutations.disconnect();
+      mediaQuery.removeEventListener("change", observeHero);
     };
   }, []);
 
@@ -86,7 +90,7 @@ export function SiteHeader() {
             <h2>Make room for good plans.</h2>
             <p>Discover local events and the people bringing the city together.</p>
           </div>
-          <Link className="nav-link" href="/#events">
+          <Link className="nav-link" href="/events">
             Explore
           </Link>
           <PricingMenuItem className="nav-link">Pricing</PricingMenuItem>
@@ -94,10 +98,16 @@ export function SiteHeader() {
             className="organizer-menu"
             onBlur={(event) => {
               if (
-                !(event.relatedTarget instanceof Node) ||
-                !event.currentTarget.contains(event.relatedTarget)
+                (!(event.relatedTarget instanceof Node) ||
+                  !event.currentTarget.contains(event.relatedTarget)) &&
+                !event.currentTarget.matches(":hover")
               ) {
                 setOrganizerMenuOpen(false);
+              }
+            }}
+            onFocusCapture={() => {
+              if (window.matchMedia("(min-width: 761px)").matches) {
+                setOrganizerMenuOpen(true);
               }
             }}
             onKeyDown={(event) => {
@@ -107,13 +117,36 @@ export function SiteHeader() {
                 event.stopPropagation();
               }
             }}
+            onPointerEnter={(event) => {
+              if (
+                event.pointerType === "mouse" &&
+                window.matchMedia("(min-width: 761px)").matches
+              ) {
+                setOrganizerMenuOpen(true);
+              }
+            }}
+            onPointerLeave={(event) => {
+              const keyboardFocused =
+                document.activeElement instanceof HTMLElement &&
+                document.activeElement.matches(":focus-visible");
+              if (
+                event.pointerType === "mouse" &&
+                !keyboardFocused
+              ) {
+                setOrganizerMenuOpen(false);
+              }
+            }}
           >
             <button
               className="nav-link organizer-menu-trigger"
               type="button"
               aria-expanded={organizerMenuOpen}
               aria-controls="organizer-submenu"
-              onClick={() => setOrganizerMenuOpen((open) => !open)}
+              onClick={() => {
+                if (!window.matchMedia("(min-width: 761px)").matches) {
+                  setOrganizerMenuOpen((open) => !open);
+                }
+              }}
             >
               For organisers
               <svg
@@ -146,10 +179,10 @@ export function SiteHeader() {
           </div>
           <div className="mobile-menu-footer" aria-hidden="true">
             <Image
-              src="/hadu-brand-assets (1)/1-wordmark/hadu-wordmark-color-light.png"
+              src="/hadu-brand-assets (1)/1-wordmark/hadu-wordmark-color-light.svg"
               alt=""
-              width={2400}
-              height={1123}
+              width={3026}
+              height={1416}
             />
           </div>
         </nav>
@@ -169,11 +202,21 @@ export function SiteHeader() {
               height={1024}
             />
           ) : (
-            <HaduWordmark />
+            <Image
+              className="brand-wordmark-image"
+              src="/hadu-brand-assets (1)/1-wordmark/hadu-wordmark-color-light.svg"
+              alt=""
+              width={3026}
+              height={1416}
+            />
           )}
         </Link>
 
-        <Link className="header-cta header-cta-desktop" href="/#events">
+        <Link
+          className="header-cta header-cta-desktop"
+          href="/events"
+          onClick={() => setMenuOpen(false)}
+        >
           Find an event
           <span className="header-cta-icon" aria-hidden="true">
             <svg viewBox="0 0 16 16" fill="none">

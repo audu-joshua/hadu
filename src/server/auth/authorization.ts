@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { errors as joseErrors, createRemoteJWKSet, jwtVerify } from "jose";
 import {
   organizerMemberRoleEnum,
@@ -22,6 +22,11 @@ export type OrganizerMembershipSummary = {
   organizerContactPhone: string | null;
   organizerStatus: string;
   organizerReviewNote: string | null;
+  payoutBankName: string | null;
+  payoutBankCode: string | null;
+  payoutAccountName: string | null;
+  payoutAccountNumberLastFour: string | null;
+  hasPaystackSubaccount: boolean;
   role: OrganizerMemberRole;
 };
 
@@ -100,6 +105,27 @@ export async function getOrganizerMemberships(
       organizerContactPhone: organizers.contactPhone,
       organizerStatus: organizers.status,
       organizerReviewNote: organizers.reviewNote,
+      payoutBankName: sql<string | null>`
+        CASE WHEN ${organizerMembers.role} IN ('owner', 'admin')
+        THEN ${organizers.payoutBankName} END
+      `,
+      payoutBankCode: sql<string | null>`
+        CASE WHEN ${organizerMembers.role} IN ('owner', 'admin')
+        THEN ${organizers.payoutBankCode} END
+      `,
+      payoutAccountName: sql<string | null>`
+        CASE WHEN ${organizerMembers.role} IN ('owner', 'admin')
+        THEN ${organizers.payoutAccountName} END
+      `,
+      payoutAccountNumberLastFour: sql<string | null>`
+        CASE WHEN ${organizerMembers.role} IN ('owner', 'admin')
+        THEN RIGHT(${organizers.payoutAccountNumber}, 4) END
+      `,
+      hasPaystackSubaccount: sql<boolean>`
+        CASE WHEN ${organizerMembers.role} IN ('owner', 'admin')
+        THEN ${organizers.paystackSubaccountCode} IS NOT NULL
+        ELSE false END
+      `,
       role: organizerMembers.role,
     })
     .from(organizerMembers)
@@ -116,9 +142,11 @@ export async function getOrganizerMembership(
     .select({
       organizerId: organizerMembers.organizerId,
       userId: organizerMembers.userId,
+      organizerName: organizers.displayName,
       role: organizerMembers.role,
     })
     .from(organizerMembers)
+    .innerJoin(organizers, eq(organizerMembers.organizerId, organizers.id))
     .where(
       and(
         eq(organizerMembers.userId, userId),

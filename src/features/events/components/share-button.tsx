@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 type ShareButtonProps = {
   title: string;
@@ -8,12 +8,23 @@ type ShareButtonProps = {
   path: string;
 };
 
+const subscribeToLocation = () => () => {};
+const getClientOrigin = () => window.location.origin;
+const getServerOrigin = () =>
+  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export function ShareButton({ title, text, path }: ShareButtonProps) {
   const [status, setStatus] = useState("");
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${text} ${absoluteUrl(path)}`)}`;
+  const siteOrigin = useSyncExternalStore(
+    subscribeToLocation,
+    getClientOrigin,
+    getServerOrigin,
+  );
+  const eventUrl = new URL(path, siteOrigin).toString();
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${text} ${eventUrl}`)}`;
 
   async function shareEvent() {
-    const url = absoluteUrl(path);
+    const url = new URL(path, window.location.origin).toString();
 
     if (navigator.share) {
       try {
@@ -59,14 +70,6 @@ export function ShareButton({ title, text, path }: ShareButtonProps) {
       </p>
     </div>
   );
-}
-
-function absoluteUrl(path: string) {
-  if (typeof window === "undefined") {
-    return path;
-  }
-
-  return new URL(path, window.location.origin).toString();
 }
 
 function ShareArrowIcon() {

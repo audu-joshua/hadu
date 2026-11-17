@@ -15,6 +15,8 @@ export function OrganizerContactForm({
   initialPhone,
 }: OrganizerContactFormProps) {
   const [phone, setPhone] = useState(initialPhone ?? "");
+  const [savedPhone, setSavedPhone] = useState(initialPhone ?? "");
+  const [isEditing, setIsEditing] = useState(!initialPhone?.trim());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function OrganizerContactForm({
         {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ contactPhone: phone }),
+          body: JSON.stringify({ contactPhone: phone.trim() }),
         },
       );
       const result: unknown = await response.json();
@@ -42,6 +44,9 @@ export function OrganizerContactForm({
         throw new Error(getApiErrorMessage(result));
       }
 
+      setPhone(phone.trim());
+      setSavedPhone(phone.trim());
+      setIsEditing(false);
       setNotice("Phone number saved. New event forms can now prefill it.");
     } catch (caught) {
       setError(
@@ -55,21 +60,77 @@ export function OrganizerContactForm({
   }
 
   return (
-    <form className="organizer-contact-form" onSubmit={savePhone}>
-      <label className="dashboard-profile-field">
-        <span>{organizerName} phone number</span>
-        <input
-          autoComplete="tel"
-          maxLength={30}
-          onChange={(event) => {
-            setPhone(event.currentTarget.value);
-            setNotice(null);
-          }}
-          placeholder="+234 800 000 0000"
-          type="tel"
-          value={phone}
-        />
-      </label>
+    <section className="organizer-contact-form">
+      <div className="organizer-contact-heading">
+        <div>
+          <strong>{organizerName} contact</strong>
+          <span>Used to prefill your event contact details.</span>
+        </div>
+      </div>
+      {savedPhone.trim() && !isEditing ? (
+        <div className="organizer-contact-saved">
+          <p>
+            <span>Phone number</span>
+            <strong>{savedPhone}</strong>
+          </p>
+          <button
+            className="dashboard-event-action"
+            onClick={() => {
+              setIsEditing(true);
+              setError(null);
+              setNotice(null);
+            }}
+            type="button"
+          >
+            Change number
+          </button>
+        </div>
+      ) : (
+        <form className="organizer-contact-edit-form" onSubmit={savePhone}>
+          <label className="dashboard-profile-field">
+            <span>{organizerName} phone number</span>
+            <input
+              autoComplete="tel"
+              maxLength={30}
+              onChange={(event) => {
+                setPhone(event.currentTarget.value);
+                setNotice(null);
+              }}
+              placeholder="+234 800 000 0000"
+              type="tel"
+              value={phone}
+            />
+          </label>
+          <div className="organizer-contact-actions">
+            <button
+              className="dashboard-event-action"
+              disabled={pending}
+              type="submit"
+            >
+              {pending ? (
+                <ButtonSpinner label="Saving organizer phone number" />
+              ) : (
+                "Save phone number"
+              )}
+            </button>
+            {savedPhone.trim() && (
+              <button
+                className="dashboard-event-action"
+                disabled={pending}
+                onClick={() => {
+                  setPhone(savedPhone);
+                  setIsEditing(false);
+                  setError(null);
+                  setNotice(null);
+                }}
+                type="button"
+              >
+                Keep current number
+              </button>
+            )}
+          </div>
+        </form>
+      )}
       {error && (
         <p className="auth-error" role="alert">
           {error}
@@ -80,14 +141,7 @@ export function OrganizerContactForm({
           {notice}
         </p>
       )}
-      <button className="dashboard-event-action" disabled={pending} type="submit">
-        {pending ? (
-          <ButtonSpinner label="Saving organizer phone number" />
-        ) : (
-          "Save phone number"
-        )}
-      </button>
-    </form>
+    </section>
   );
 }
 

@@ -2,6 +2,7 @@ import {
   and,
   asc,
   count,
+  desc,
   eq,
   gte,
   ilike,
@@ -28,6 +29,7 @@ type EventRow = {
 
 export type EventRepository = {
   findPublishedEvents(filters: EventFilters): Promise<PaginatedEvents>;
+  findRecentlyPublishedEvents(limit: number): Promise<EventRecord[]>;
   findPublishedEventBySlug(slug: string): Promise<EventRecord | null>;
 };
 
@@ -67,6 +69,27 @@ export const databaseEventRepository: EventRepository = {
         pages: Math.ceil(total / filters.pageSize),
       },
     };
+  },
+
+  async findRecentlyPublishedEvents(limit) {
+    const rows = await getDatabase()
+      .select({
+        event: events,
+        organizerName: organizers.displayName,
+        paystackSubaccountCode: organizers.paystackSubaccountCode,
+      })
+      .from(events)
+      .innerJoin(organizers, eq(events.organizerId, organizers.id))
+      .where(buildEventFilters({ page: 1, pageSize: limit }))
+      .orderBy(desc(events.updatedAt), desc(events.id))
+      .limit(limit);
+    const ticketsByEvent = await findTicketTypesByEventIds(
+      rows.map(({ event }) => event.id),
+    );
+
+    return rows.map((row) =>
+      toEventRecord(row, ticketsByEvent.get(row.event.id) ?? []),
+    );
   },
 
   async findPublishedEventBySlug(slug) {

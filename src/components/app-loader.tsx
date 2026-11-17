@@ -33,6 +33,7 @@ export function AppLoader({
       alt=""
       className="app-loader__image"
       height={1319}
+      loading="eager"
       src={loaderAssets[variant]}
       unoptimized
       width={1131}

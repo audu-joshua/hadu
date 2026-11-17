@@ -1,31 +1,124 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { EventCategory, EventRecord } from "@/features/events/types";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  EventCategory,
+  EventRecord,
+  PaginatedEvents,
+} from "@/features/events/types";
 import { EVENT_CATEGORIES } from "@/features/events/types";
 import { getYolaDateKey } from "@/features/events/date-utils";
 import { EventCard } from "./event-card";
 
 type EventBrowserProps = {
   events: EventRecord[];
+  allEventsMode?: boolean;
+  showAllEventsLink?: boolean;
+  initialPagination?: PaginatedEvents["pagination"];
 };
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
-export function EventBrowser({ events }: EventBrowserProps) {
+export function EventBrowser({
+  events,
+  allEventsMode = false,
+  showAllEventsLink = false,
+  initialPagination,
+}: EventBrowserProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<EventCategory | "All">("All");
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [displayedEvents, setDisplayedEvents] = useState(events);
+  const [pagination, setPagination] = useState(
+    initialPagination ?? {
+      page: 1,
+      pageSize: events.length,
+      total: events.length,
+      pages: 1,
+    },
+  );
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const initialRequest = useRef(true);
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const firstEvent = events[0];
     const date = firstEvent ? new Date(firstEvent.startsAt) : new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
   });
 
+  useEffect(() => {
+    if (!allEventsMode) {
+      return;
+    }
+    if (initialRequest.current) {
+      initialRequest.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setLoadingMore(true);
+      setLoadError(null);
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pagination.pageSize || 50),
+      });
+      if (query.trim()) params.set("search", query.trim());
+      if (category !== "All") params.set("category", category);
+      if (selectedDate) params.set("date", selectedDate);
+
+      try {
+        const response = await fetch(`/api/v1/events?${params}`, {
+          signal: controller.signal,
+        });
+        const result: unknown = await response.json();
+        if (!response.ok || !isEventsResponse(result)) {
+          throw new Error(getEventsErrorMessage(result));
+        }
+
+        setDisplayedEvents((current) =>
+          page === 1 ? result.data : [...current, ...result.data],
+        );
+        setPagination(result.pagination);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "Events could not be loaded. Please try again.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingMore(false);
+        }
+      }
+    }, query ? 250 : 0);
+
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [
+    allEventsMode,
+    category,
+    page,
+    pagination.pageSize,
+    query,
+    selectedDate,
+  ]);
+
+  const eventsToFilter = allEventsMode ? displayedEvents : events;
   const filteredEvents = useMemo(() => {
+    if (allEventsMode) {
+      return eventsToFilter;
+    }
     const normalizedQuery = query.trim().toLowerCase();
 
-    return events.filter((event) => {
+    return eventsToFilter.filter((event) => {
       const matchesCategory = category === "All" || event.category === category;
       const matchesDate =
         selectedDate === null || getYolaDateKey(event.startsAt) === selectedDate;
@@ -45,7 +138,13 @@ export function EventBrowser({ events }: EventBrowserProps) {
         (!normalizedQuery || searchableText.includes(normalizedQuery))
       );
     });
-  }, [category, events, query, selectedDate]);
+  }, [
+    allEventsMode,
+    category,
+    eventsToFilter,
+    query,
+    selectedDate,
+  ]);
 
   const monthLabel = new Intl.DateTimeFormat("en-NG", {
     month: "long",
@@ -62,7 +161,10 @@ export function EventBrowser({ events }: EventBrowserProps) {
     ...Array.from({ length: firstDayOffset }, () => null),
     ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
   ];
-  const eventDates = new Set(events.map((event) => getYolaDateKey(event.startsAt)));
+  const eventDates = new Set(
+    eventsToFilter.map((event) => getYolaDateKey(event.startsAt)),
+  );
+  const eventCount = allEventsMode ? pagination.total : filteredEvents.length;
 
   function changeMonth(amount: number) {
     setVisibleMonth(
@@ -76,6 +178,7 @@ export function EventBrowser({ events }: EventBrowserProps) {
       String(visibleMonth.getMonth() + 1).padStart(2, "0"),
       String(day).padStart(2, "0"),
     ].join("-");
+    setPage(1);
     setSelectedDate((current) => (current === dateKey ? null : dateKey));
   }
 
@@ -87,10 +190,16 @@ export function EventBrowser({ events }: EventBrowserProps) {
           <h2 id="events-title">Find your kind of fun</h2>
         </div>
         <p className="event-count">
-          {filteredEvents.length} sample{" "}
-          {filteredEvents.length === 1 ? "event" : "events"}
+          {eventCount} {eventCount === 1 ? "event" : "events"}
         </p>
       </div>
+
+      {showAllEventsLink && (
+        <Link className="event-browser-all-link" href="/events">
+          Browse all events
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
 
       <div className="discovery-layout">
         <div className="event-results">
@@ -104,7 +213,10 @@ export function EventBrowser({ events }: EventBrowserProps) {
               autoComplete="off"
               placeholder="Search events, categories, or places"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setPage(1);
+                setQuery(event.target.value);
+              }}
             />
           </label>
           <div className="category-tabs" aria-label="Filter events by category">
@@ -112,7 +224,10 @@ export function EventBrowser({ events }: EventBrowserProps) {
               className="category-tab"
               type="button"
               aria-pressed={category === "All"}
-              onClick={() => setCategory("All")}
+              onClick={() => {
+                setPage(1);
+                setCategory("All");
+              }}
             >
               All events
             </button>
@@ -122,14 +237,21 @@ export function EventBrowser({ events }: EventBrowserProps) {
                 key={item}
                 type="button"
                 aria-pressed={category === item}
-                onClick={() => setCategory(item)}
+                onClick={() => {
+                  setPage(1);
+                  setCategory(item);
+                }}
               >
                 {item}
               </button>
             ))}
           </div>
 
-          <div className="event-grid" aria-live="polite">
+          <div
+            aria-busy={loadingMore}
+            className="event-grid"
+            aria-live="polite"
+          >
             {filteredEvents.length > 0 ? (
               filteredEvents.map((event) => (
                 <EventCard event={event} key={event.id} />
@@ -137,10 +259,29 @@ export function EventBrowser({ events }: EventBrowserProps) {
             ) : (
               <div className="empty-state">
                 <h3>No matching events yet</h3>
-                <p>Try another date or category to explore the sample listings.</p>
+                <p>Try a different search, date, or category.</p>
               </div>
             )}
           </div>
+          {allEventsMode && (
+            <div className="event-browser-pagination" aria-live="polite">
+              {loadError && (
+                <p className="auth-error" role="alert">
+                  {loadError}
+                </p>
+              )}
+              {pagination.page < pagination.pages && (
+                <button
+                  className="button-secondary"
+                  disabled={loadingMore}
+                  onClick={() => setPage((current) => current + 1)}
+                  type="button"
+                >
+                  {loadingMore ? "Loading events…" : "Load more events"}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <aside className="calendar-card" aria-label="Filter events by date">
@@ -165,21 +306,13 @@ export function EventBrowser({ events }: EventBrowserProps) {
           </div>
           <div className="calendar-grid" aria-label={monthLabel}>
             {WEEKDAYS.map((day, index) => (
-              <span
-                className="calendar-weekday"
-                key={`${day}-${index}`}
-              >
+              <span className="calendar-weekday" key={`${day}-${index}`}>
                 {day}
               </span>
             ))}
             {calendarCells.map((day, index) => {
               if (day === null) {
-                return (
-                  <span
-                    className="calendar-day"
-                    key={`blank-${index}`}
-                  />
-                );
+                return <span className="calendar-day" key={`blank-${index}`} />;
               }
 
               const dateKey = [
@@ -206,18 +339,66 @@ export function EventBrowser({ events }: EventBrowserProps) {
           <div className="calendar-filter-note">
             <span>{selectedDate ? `Showing ${selectedDate}` : "Select a date"}</span>
             {selectedDate && (
-              <button type="button" onClick={() => setSelectedDate(null)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setSelectedDate(null);
+                }}
+              >
                 Clear
               </button>
             )}
           </div>
           <p className="calendar-help">
-            Dates with sample events are marked with a dot.
+            Dates with published events are marked with a dot.
           </p>
         </aside>
       </div>
     </section>
   );
+}
+
+function isEventsResponse(value: unknown): value is PaginatedEvents {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    !Array.isArray(value.data) ||
+    !("pagination" in value)
+  ) {
+    return false;
+  }
+
+  const pagination = value.pagination;
+  return (
+    typeof pagination === "object" &&
+    pagination !== null &&
+    "page" in pagination &&
+    typeof pagination.page === "number" &&
+    "pageSize" in pagination &&
+    typeof pagination.pageSize === "number" &&
+    "total" in pagination &&
+    typeof pagination.total === "number" &&
+    "pages" in pagination &&
+    typeof pagination.pages === "number"
+  );
+}
+
+function getEventsErrorMessage(value: unknown) {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "error" in value &&
+    typeof value.error === "object" &&
+    value.error !== null &&
+    "message" in value.error &&
+    typeof value.error.message === "string"
+  ) {
+    return value.error.message;
+  }
+
+  return "Events could not be loaded. Please try again.";
 }
 
 function SearchIcon() {

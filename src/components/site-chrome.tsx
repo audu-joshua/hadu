@@ -12,9 +12,12 @@ export function SiteFooter() {
       </Link>
       <span>Made for good days and great nights in Yola.</span>
       <nav className="footer-links" aria-label="Footer navigation">
-        <Link href="/#events">Explore events</Link>
+        <Link href="/events">Explore events</Link>
         <Link href="/#organisers">Organisers</Link>
       </nav>
+      <a className="footer-email" href="mailto:hello@hadu.com.ng">
+        hello@hadu.com.ng
+      </a>
     </footer>
   );
 }

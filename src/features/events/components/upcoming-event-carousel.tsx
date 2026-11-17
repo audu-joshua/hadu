@@ -10,12 +10,15 @@ import type { EventRecord } from "@/features/events/types";
 export function UpcomingEventCarousel({
   events,
   loading = false,
+  variant = "home",
 }: {
   events: EventRecord[];
   loading?: boolean;
+  variant?: "home" | "featured";
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const featuredEvents = variant === "featured" ? events.slice(0, 3) : events;
 
   function scrollToSlide(index: number) {
     const track = trackRef.current;
@@ -31,9 +34,9 @@ export function UpcomingEventCarousel({
     });
   }
 
-  if (events.length === 0) {
+  if (featuredEvents.length === 0) {
     return (
-      <div className="hero-event-empty">
+      <div className={`hero-event-empty${variant === "featured" ? " is-featured" : ""}`}>
         {loading && (
           <AppLoader
             className="hero-event-loader"
@@ -56,7 +59,7 @@ export function UpcomingEventCarousel({
   }
 
   return (
-    <div className="hero-event-carousel">
+    <div className={`hero-event-carousel${variant === "featured" ? " is-featured" : ""}`}>
       <div
         aria-label="Upcoming events"
         aria-roledescription="carousel"
@@ -67,7 +70,7 @@ export function UpcomingEventCarousel({
             return;
           }
           const index = Math.min(
-            events.length - 1,
+            featuredEvents.length - 1,
             Math.round(track.scrollLeft / track.clientWidth),
           );
           setActiveIndex((current) => (current === index ? current : index));
@@ -75,7 +78,7 @@ export function UpcomingEventCarousel({
         ref={trackRef}
         role="region"
       >
-        {events.map((event, index) => {
+        {featuredEvents.map((event, index) => {
           const lowestPrice = event.ticketTypes.length
             ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
             : null;
@@ -126,10 +129,10 @@ export function UpcomingEventCarousel({
         })}
       </div>
 
-      {events.length > 1 && (
+      {featuredEvents.length > 1 && (
         <div className="hero-event-controls">
           <div className="hero-event-dots" aria-label="Choose an event">
-            {events.map((event, index) => (
+            {featuredEvents.map((event, index) => (
               <button
                 aria-current={index === activeIndex ? "true" : undefined}
                 aria-label={`Show event ${index + 1}: ${event.title}`}
@@ -145,7 +148,9 @@ export function UpcomingEventCarousel({
               aria-label="Previous event"
               onClick={() =>
                 scrollToSlide(
-                  activeIndex === 0 ? events.length - 1 : activeIndex - 1,
+                  activeIndex === 0
+                    ? featuredEvents.length - 1
+                    : activeIndex - 1,
                 )
               }
               type="button"
@@ -157,7 +162,7 @@ export function UpcomingEventCarousel({
             <button
               aria-label="Next event"
               onClick={() =>
-                scrollToSlide((activeIndex + 1) % events.length)
+                scrollToSlide((activeIndex + 1) % featuredEvents.length)
               }
               type="button"
             >
