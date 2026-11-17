@@ -3,10 +3,19 @@ import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+const socialImage =
+  "/hadu-brand-assets%20(1)/5-social/og-image-1200x630.png";
+
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
 });
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NODE_ENV === "production"
+    ? "https://hadu.com.ng"
+    : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: {
@@ -16,9 +25,7 @@ export const metadata: Metadata = {
   description:
     "Discover what's happening around Yola, Adamawa. Find events, plan your time, and get ready to go.",
   applicationName: "hadu.",
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  metadataBase: new URL(siteUrl),
   openGraph: {
     title: "hadu. | Discover. Create. Connect.",
     description:
@@ -26,6 +33,18 @@ export const metadata: Metadata = {
     siteName: "hadu.",
     locale: "en_NG",
     type: "website",
+    images: [
+      {
+        url: socialImage,
+        width: 1200,
+        height: 630,
+        alt: "hadu. | Discover. Connect. Create.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [socialImage],
   },
 };
 

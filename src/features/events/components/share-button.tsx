@@ -51,7 +51,7 @@ export function ShareButton({ title, text, path }: ShareButtonProps) {
       <div className="share-actions">
         <button className="share-button" type="button" onClick={shareEvent}>
           <ShareIcon />
-          Share event
+          Share
         </button>
         <a
           className="share-whatsapp"

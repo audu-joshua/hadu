@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { EventPoster } from "@/features/events/components/event-poster";
+import { EventTicketSheet } from "@/features/events/components/event-ticket-sheet";
 import { ShareButton } from "@/features/events/components/share-button";
 import { TicketCheckout } from "@/features/events/components/ticket-checkout";
 import {
@@ -13,6 +15,9 @@ import {
 } from "@/features/events/date-utils";
 import { getPublishedEventBySlug } from "@/server/events/service";
 
+const getCachedPublishedEventBySlug = cache(getPublishedEventBySlug);
+const socialImage = "/hadu-brand-assets%20(1)/5-social/og-image-1200x630.png";
+
 type EventPageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -21,18 +26,36 @@ export async function generateMetadata({
   params,
 }: EventPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const title = slug
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  await connection();
+  const event = await getCachedPublishedEventBySlug(slug);
+  const title =
+    event?.title ??
+    slug
+      .split("-")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  const description =
+    event?.summary ??
+    `Event details, venue, dates, and ticket information for ${title} in Yola.`;
+  const image = event?.posterImageUrl ?? socialImage;
+  const imageAlt = event?.posterImageUrl
+    ? `Event poster for ${title}`
+    : "hadu. | Discover. Connect. Create.";
 
   return {
     title,
-    description: `Event details, venue, dates, and ticket information for ${title} in Yola.`,
+    description,
     openGraph: {
       title,
-      description: `Discover ${title} in Yola.`,
+      description,
       type: "website",
+      images: [{ url: image, alt: imageAlt }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
     },
   };
 }
@@ -40,7 +63,7 @@ export async function generateMetadata({
 export default async function EventPage({ params }: EventPageProps) {
   await connection();
   const { slug } = await params;
-  const event = await getPublishedEventBySlug(slug);
+  const event = await getCachedPublishedEventBySlug(slug);
 
   if (!event) {
     notFound();
@@ -49,6 +72,12 @@ export default async function EventPage({ params }: EventPageProps) {
   const lowestPrice = event.ticketTypes.length
     ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
     : null;
+  const ticketPriceLabel =
+    lowestPrice === null
+      ? "See ticket options"
+      : lowestPrice === 0
+        ? "Free"
+        : `From ${formatNaira(lowestPrice)}`;
 
   return (
     <>
@@ -88,31 +117,24 @@ export default async function EventPage({ params }: EventPageProps) {
             <p className="event-detail-hero-summary">{event.summary}</p>
             <div className="event-detail-hero-facts">
               <p>
-                <CalendarIcon />
+                <span aria-hidden="true" className="event-detail-hero-fact-icon">
+                  <CalendarIcon />
+                </span>
                 <span>
                   {formatEventDate(event.startsAt)} ·{" "}
                   {formatEventTime(event.startsAt)}
                 </span>
               </p>
               <p>
-                <LocationIcon />
+                <span aria-hidden="true" className="event-detail-hero-fact-icon">
+                  <LocationIcon />
+                </span>
                 <span>
                   {event.venue.name}, {event.venue.area}
                 </span>
               </p>
             </div>
             <div className="event-detail-hero-actions">
-              <a className="event-detail-ticket-link" href="#tickets">
-                <span>Get tickets</span>
-                <strong>
-                  {lowestPrice === null
-                    ? "See options"
-                    : lowestPrice === 0
-                      ? "Free"
-                      : `From ${formatNaira(lowestPrice)}`}
-                </strong>
-                <span aria-hidden="true">↓</span>
-              </a>
               <ShareButton
                 title={event.title}
                 text={`Take a look at ${event.title} in Yola.`}
@@ -125,7 +147,10 @@ export default async function EventPage({ params }: EventPageProps) {
 
         <div className="event-detail-content-grid">
           <div className="event-detail-main">
-            <section aria-labelledby="event-about-heading" className="event-detail-about">
+            <section
+              aria-labelledby="event-about-heading"
+              className="event-detail-about"
+            >
               <p className="section-kicker">Before you go</p>
               <h2 id="event-about-heading">What it’s about</h2>
               <p>{event.description}</p>
@@ -211,59 +236,55 @@ export default async function EventPage({ params }: EventPageProps) {
               </ul>
             </section>
           </div>
-
-          <aside
-            aria-label="Ticket options"
-            className="ticket-panel event-ticket-panel"
-            id="tickets"
-          >
-            <div className="ticket-panel-top">
-              <div>
-                <span className="section-kicker">Your way in</span>
-                <strong>Choose your ticket</strong>
-              </div>
-              <span>{event.isDemo ? "Preview" : "Secure checkout"}</span>
-            </div>
-            {event.isDemo ? (
-              <>
-                <ul className="ticket-types">
-                  {event.ticketTypes.map((ticket) => (
-                    <li key={ticket.name}>
-                      <span>{ticket.name}</span>
-                      <strong>
-                        {ticket.price === 0
-                          ? "Free"
-                          : formatNaira(ticket.price)}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-                <button className="button-primary" disabled type="button">
-                  Ticket sales are not open yet
-                </button>
-                <p className="ticket-note">
-                  Checkout is not enabled for sample events.
-                </p>
-                <p className="ticket-note">
-                  {lowestPrice === null
-                    ? "Ticket options coming soon"
-                    : `From ${
-                        lowestPrice === 0 ? "Free" : formatNaira(lowestPrice)
-                      }`}{" "}
-                  · No account needed to attend
-                </p>
-              </>
-            ) : (
-              <TicketCheckout
-                eventId={event.id}
-                payoutReady={event.payoutReady}
-                ticketTypes={event.ticketTypes}
-              />
-            )}
-          </aside>
         </div>
       </main>
+      <EventTicketSheet
+        eventTitle={event.title}
+        priceLabel={ticketPriceLabel}
+      >
+        <div className="ticket-panel event-ticket-panel">
+          <div className="ticket-panel-top">
+            <div>
+              <span className="section-kicker">Your way in</span>
+              <strong>Choose your ticket</strong>
+            </div>
+            <span>{event.isDemo ? "Preview" : "Secure checkout"}</span>
+          </div>
+          {event.isDemo ? (
+            <>
+              <ul className="ticket-types">
+                {event.ticketTypes.map((ticket) => (
+                  <li key={ticket.name}>
+                    <span>{ticket.name}</span>
+                    <strong>
+                      {ticket.price === 0
+                        ? "Free"
+                        : formatNaira(ticket.price)}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+              <button className="button-primary" disabled type="button">
+                Ticket sales are not open yet
+              </button>
+              <p className="ticket-note">
+                Checkout is not enabled for sample events.
+              </p>
+              <p className="ticket-note">
+                {ticketPriceLabel} · No account needed to attend
+              </p>
+            </>
+          ) : (
+            <TicketCheckout
+              eventId={event.id}
+              payoutReady={event.payoutReady}
+              ticketTypes={event.ticketTypes}
+            />
+          )}
+        </div>
+      </EventTicketSheet>
       <SiteFooter />
+      <div aria-hidden="true" className="event-ticket-footer-clearance" />
     </>
   );
 }

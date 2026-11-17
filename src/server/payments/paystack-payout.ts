@@ -52,7 +52,14 @@ export async function getNigerianPaystackBanks(): Promise<PaystackBank[]> {
     );
   }
 
-  return banks.sort((left, right) => left.name.localeCompare(right.name));
+  const uniqueBanks = new Map<string, PaystackBank>();
+  for (const bank of banks.sort((left, right) => left.name.localeCompare(right.name))) {
+    if (!uniqueBanks.has(bank.code)) {
+      uniqueBanks.set(bank.code, bank);
+    }
+  }
+
+  return [...uniqueBanks.values()];
 }
 
 export async function resolvePaystackBankAccount(
