@@ -3598,34 +3598,74 @@ button {
   margin-top: 20px;
 }
 
-.checkout-issued-tickets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+.checkout-email-note {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--teal);
+  border-radius: 0 10px 10px 0;
+  background: var(--paper);
+}
+
+.checkout-home-countdown {
+  display: flex;
+  align-items: center;
   gap: 14px;
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
-.checkout-issued-ticket {
+.checkout-home-countdown-ring {
+  position: relative;
   display: grid;
-  min-width: 0;
-  justify-items: center;
-  padding: 18px 12px;
-  border: 1px dashed #cbd4ce;
-  border-radius: 14px;
-  background: #fbfcfa;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
 }
 
-.checkout-issued-ticket > div {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
+.checkout-home-countdown-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
 }
 
-.checkout-issued-ticket svg {
-  max-width: 100%;
-  height: auto;
-  padding: 8px;
-  background: white;
+.checkout-home-countdown-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.checkout-home-countdown-track {
+  stroke: #e0e8e4;
+}
+
+.checkout-home-countdown-progress {
+  stroke: var(--teal);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+
+.checkout-home-countdown-copy {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.checkout-home-countdown-copy strong {
+  color: var(--navy);
+}
+
+.checkout-home-link {
+  display: inline-flex;
+  margin-top: 18px;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .checkout-return-card > .button-primary {

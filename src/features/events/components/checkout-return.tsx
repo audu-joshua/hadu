@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { QRCodeSVG } from "qrcode.react";
+import { useRouter } from "next/navigation";
 import { AppLoader } from "@/components/app-loader";
 import { formatNaira } from "@/features/events/date-utils";
 
@@ -18,15 +18,16 @@ type Receipt = {
     id: string;
     name: string;
     status: string;
-    qrToken: string | null;
   }>;
 };
 
 export function CheckoutReturn({ reference }: { reference: string }) {
+  const router = useRouter();
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [secondsRemaining, setSecondsRemaining] = useState(5);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +65,15 @@ export function CheckoutReturn({ reference }: { reference: string }) {
           return;
         }
 
+        if (data.status !== "paid") {
+          if (active) {
+            setError(
+              "Your payment is still being confirmed. Please check again in a moment.",
+            );
+          }
+          return;
+        }
+
         if (active) {
           setReceipt(data);
         }
@@ -87,6 +97,24 @@ export function CheckoutReturn({ reference }: { reference: string }) {
       active = false;
     };
   }, [attempt, reference]);
+
+  useEffect(() => {
+    if (!receipt || secondsRemaining === 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setSecondsRemaining((current) => Math.max(0, current - 1));
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [receipt, secondsRemaining]);
+
+  useEffect(() => {
+    if (receipt && secondsRemaining === 0) {
+      router.replace("/");
+    }
+  }, [receipt, router, secondsRemaining]);
 
   return (
     <main className="checkout-return-page">
@@ -125,6 +153,12 @@ export function CheckoutReturn({ reference }: { reference: string }) {
             <p>
               {receipt.event} · Order {receipt.reference}
             </p>
+            <p className="checkout-email-note">
+              Check the email address you used at checkout for your QR{" "}
+              {receipt.tickets.length === 1 ? "ticket" : "tickets"}. You’ll
+              need {receipt.tickets.length === 1 ? "it" : "them"} at the event
+              entrance.
+            </p>
             <dl className="checkout-total checkout-receipt-total">
               {receipt.totalKobo === receipt.subtotalKobo && (
                 <div>
@@ -137,39 +171,28 @@ export function CheckoutReturn({ reference }: { reference: string }) {
                 <dd>{formatNaira(receipt.totalKobo / 100)}</dd>
               </div>
             </dl>
-            <div className="checkout-issued-tickets">
-              {receipt.tickets.map((ticket, index) => (
-                <article className="checkout-issued-ticket" key={ticket.id}>
-                  <div>
-                    <p className="section-kicker">
-                      {ticket.name} · Ticket {index + 1}
-                    </p>
-                    {ticket.qrToken ? (
-                      <QRCodeSVG
-                        aria-label={`QR ticket for ${ticket.name}`}
-                        size={190}
-                        value={ticket.qrToken}
-                      />
-                    ) : (
-                      <p>This ticket is awaiting payment confirmation.</p>
-                    )}
-                  </div>
-                </article>
-              ))}
+            <div aria-live="polite" className="checkout-home-countdown" role="status">
+              <span aria-hidden="true" className="checkout-home-countdown-ring">
+                <svg viewBox="0 0 44 44">
+                  <circle className="checkout-home-countdown-track" cx="22" cy="22" r="18" />
+                  <circle
+                    className="checkout-home-countdown-progress"
+                    cx="22"
+                    cy="22"
+                    r="18"
+                    strokeDasharray="113.1"
+                    strokeDashoffset={113.1 * (1 - secondsRemaining / 5)}
+                  />
+                </svg>
+                <span>{secondsRemaining}</span>
+              </span>
+              <p className="checkout-home-countdown-copy">
+                Taking you home in <strong>{secondsRemaining} seconds</strong>.
+              </p>
             </div>
-            {receipt.eventSlug && (
-              <Link
-                className="dashboard-event-action"
-                href={`/events/${encodeURIComponent(receipt.eventSlug)}`}
-              >
-                Return to event
-              </Link>
-            )}
-            <p className="ticket-note">
-              Keep this page open or save each QR code. A copy is also sent to
-              the email address used at checkout when email delivery is
-              configured.
-            </p>
+            <Link className="checkout-home-link" href="/">
+              Go home now
+            </Link>
           </>
         ) : null}
       </section>
@@ -232,9 +255,7 @@ function isReceiptTicket(
     "name" in ticket &&
     typeof ticket.name === "string" &&
     "status" in ticket &&
-    typeof ticket.status === "string" &&
-    "qrToken" in ticket &&
-    (typeof ticket.qrToken === "string" || ticket.qrToken === null)
+    typeof ticket.status === "string"
   );
 }
 

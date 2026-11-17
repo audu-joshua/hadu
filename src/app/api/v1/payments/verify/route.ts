@@ -43,7 +43,7 @@ export async function POST(request: Request) {
         new URL(request.url).origin,
       );
       return Response.json({
-        data: existingReceipt,
+        data: toCheckoutReceipt(existingReceipt),
         meta: { version: "v1" },
       });
     }
@@ -66,7 +66,10 @@ export async function POST(request: Request) {
         new URL(request.url).origin,
       );
     }
-    return Response.json({ data: receipt, meta: { version: "v1" } });
+    return Response.json({
+      data: toCheckoutReceipt(receipt),
+      meta: { version: "v1" },
+    });
   } catch (error) {
     if (error instanceof PaymentError) {
       return apiError(error.statusCode, error.code, error.message);
@@ -74,6 +77,19 @@ export async function POST(request: Request) {
 
     throw error;
   }
+}
+
+function toCheckoutReceipt(
+  receipt: Awaited<ReturnType<typeof getOrderReceipt>>,
+) {
+  return {
+    ...receipt,
+    tickets: receipt.tickets.map(({ id, name, status }) => ({
+      id,
+      name,
+      status,
+    })),
+  };
 }
 
 async function sendPaidOrderEmails(
