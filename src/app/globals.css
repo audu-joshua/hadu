@@ -3032,9 +3032,15 @@ button {
 }
 
 .event-creator-preview-content {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   width: min(1120px, calc(100% - 48px));
   margin: 0 auto;
   padding: clamp(38px, 6vh, 66px) 0 76px;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .create-event-review-layout {
