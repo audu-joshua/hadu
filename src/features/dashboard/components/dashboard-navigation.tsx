@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
@@ -14,6 +15,7 @@ export function DashboardNavigation({
   userName: string;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -113,26 +115,27 @@ export function DashboardNavigation({
         >
           <p className="dashboard-nav-heading">Workspace</p>
           <Link
-            aria-current="page"
-            className="dashboard-nav-item is-active"
+            aria-current={pathname === "/dashboard" ? "page" : undefined}
+            className={`dashboard-nav-item${pathname === "/dashboard" ? " is-active" : ""}`}
             href="/dashboard"
           >
             <DashboardIcon />
             <span>Dashboard</span>
           </Link>
-          <a className="dashboard-nav-item" href="#events">
+          <Link className="dashboard-nav-item" href="/dashboard#events">
             <EventsIcon />
             <span>Events</span>
-          </a>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Ticket management is coming soon"
+          </Link>
+          <Link
+            aria-current={
+              pathname.startsWith("/dashboard/tickets") ? "page" : undefined
+            }
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/tickets") ? " is-active" : ""}`}
+            href="/dashboard/tickets"
           >
             <TicketIcon />
             <span>Tickets</span>
-            <small>Coming soon</small>
-          </span>
+          </Link>
 
           <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
             Management

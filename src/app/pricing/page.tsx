@@ -47,7 +47,7 @@ const pricingFaqs = [
   {
     question: "When is the Hadu fee charged?",
     answer:
-      `The ${PLATFORM_FEE_PERCENT}% fee is intended to apply to paid tickets sold through Hadu. Online checkout is not live yet, so Hadu is not collecting ticket fees at this time.`,
+      `The ${PLATFORM_FEE_PERCENT}% Hadu fee is calculated on eligible paid-ticket orders and deducted from the organizer's proceeds during checkout. It is not added as a separate charge to the buyer.`,
   },
   {
     question: "Do free events have a fee?",
@@ -62,12 +62,12 @@ const pricingFaqs = [
   {
     question: "Who covers the ticketing fee?",
     answer:
-      "Once checkout is available, organizers will see the fee breakdown and choose whether to cover the fee or pass it on to attendees.",
+      "The organizer covers the Hadu fee through ticket proceeds. Buyers pay the displayed ticket prices; Paystack processing costs are separate and may affect the final settlement.",
   },
   {
     question: "Are ticket sales, payouts, and check-ins available now?",
     answer:
-      "Not yet. Event and ticket setup are available, while online checkout, sales reporting, payouts, and attendee check-in are still being built.",
+      "Online paid-ticket checkout is available for published events from verified organizers with payout details set up. Paystack processes payments and routes the organizer's share to their configured account. Organizers can manage tickets and check attendees in from the dashboard; earnings and payout history are still in development.",
   },
 ];
 
@@ -86,9 +86,9 @@ export default function PricingPage() {
                 <span>More room for your event.</span>
               </h1>
               <p>
-                Start planning at no cost. When online ticket sales are
-                available, a single {PLATFORM_FEE_PERCENT}% Hadu fee will apply
-                to paid tickets sold.
+                Start planning at no cost. For eligible paid-ticket orders, a
+                single {PLATFORM_FEE_PERCENT}% Hadu fee is deducted from the
+                organizer’s proceeds during checkout.
               </p>
               <div className="pricing-hero-actions">
                 <Link className="button-primary" href="/create-event">
@@ -99,13 +99,13 @@ export default function PricingPage() {
                 </Link>
               </div>
               <p className="pricing-checkout-note">
-                Checkout is still in development. No ticketing fees are being
-                collected yet.
+                Online checkout is available for published events from verified
+                organizers with payout details configured.
               </p>
             </div>
 
-            <aside aria-label="Hadu's planned ticketing rate" className="pricing-hero-rate">
-              <span>Planned Hadu fee</span>
+            <aside aria-label="Hadu's ticketing rate" className="pricing-hero-rate">
+              <span>Hadu fee</span>
               <strong>{PLATFORM_FEE_PERCENT}%</strong>
               <p>of each paid ticket sold</p>
               <div>
@@ -147,8 +147,8 @@ export default function PricingPage() {
               <p className="section-kicker">One rate, no surprises</p>
               <h2 id="fee-examples-heading">See how the fee works.</h2>
               <p>
-                Hadu’s planned rate is {PLATFORM_FEE_PERCENT}% of the ticket price, with no extra
-                fixed charge per ticket.
+                Hadu charges {PLATFORM_FEE_PERCENT}% of paid-ticket proceeds,
+                with no extra fixed charge per ticket.
               </p>
             </div>
             <div className="pricing-table-wrap">
@@ -179,8 +179,8 @@ export default function PricingPage() {
               </table>
             </div>
             <p className="pricing-table-note">
-              Estimates exclude refunds and any other applicable payment costs.
-              Final fee handling will be shown when checkout launches.
+              Estimates exclude refunds and Paystack processing costs. The
+              Hadu fee is deducted from the organizer’s proceeds.
             </p>
           </section>
 

@@ -227,6 +227,7 @@ export const orders = pgTable(
       .references(() => events.id, { onDelete: "restrict" }),
     buyerName: varchar("buyer_name", { length: 160 }).notNull(),
     buyerEmail: varchar("buyer_email", { length: 254 }).notNull(),
+    buyerPhone: varchar("buyer_phone", { length: 30 }),
     status: orderStatusEnum("status").notNull().default("pending"),
     subtotalKobo: integer("subtotal_kobo").notNull(),
     haduFeeKobo: integer("hadu_fee_kobo").notNull(),
