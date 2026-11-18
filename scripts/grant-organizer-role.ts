@@ -9,7 +9,7 @@ import {
   organizers,
 } from "../src/server/db/schema";
 
-const allowedBranches = new Set(["dev", "auth-dev"]);
+const allowedBranches = new Set(["auth-dev"]);
 
 function isOrganizerRole(
   role: string,
@@ -34,7 +34,7 @@ async function grantOrganizerRole() {
   const branch = process.env.NEON_BRANCH;
   if (!branch || !allowedBranches.has(branch)) {
     throw new Error(
-      "Role assignment is restricted to the Neon dev or auth-dev branch.",
+      "Role assignment is restricted to the Neon auth-dev branch.",
     );
   }
 

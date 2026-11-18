@@ -9,9 +9,9 @@ loadEnvConfig(process.cwd(), true);
 
 async function seedDevDatabase() {
   const branch = process.env.NEON_BRANCH;
-  if (!branch || !["dev", "auth-dev"].includes(branch)) {
+  if (branch !== "auth-dev") {
     throw new Error(
-      "Seeding is restricted to the Neon dev/auth-dev branches.",
+      "Seeding is restricted to the Neon auth-dev branch.",
     );
   }
 

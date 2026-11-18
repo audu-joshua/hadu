@@ -12,12 +12,12 @@ const migrationBranch = process.env.NEON_BRANCH ?? "";
 if (
   allowProductionMigrations
     ? migrationBranch !== "production"
-    : !["dev", "auth-dev"].includes(migrationBranch)
+    : migrationBranch !== "auth-dev"
 ) {
   throw new Error(
     allowProductionMigrations
       ? "Production migrations require NEON_BRANCH=production."
-      : "Database migrations are restricted to the Neon dev/auth-dev branches. Check out one of those branches first.",
+      : "Database migrations are restricted to the Neon auth-dev branch. Check it out first.",
   );
 }
 

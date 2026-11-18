@@ -4,7 +4,7 @@ import neonConfig from "../neon";
 import { createTransactionalDb } from "../src/server/db/client";
 import { adminAuditLogs, platformAdmins } from "../src/server/db/schema";
 
-const allowedBranches = new Set(["dev", "auth-dev"]);
+const allowedBranches = new Set(["auth-dev"]);
 
 loadEnvConfig(process.cwd(), true);
 
@@ -19,7 +19,7 @@ async function grantPlatformAdmin() {
   const branch = process.env.NEON_BRANCH;
   if (!branch || !allowedBranches.has(branch)) {
     throw new Error(
-      "Initial platform-admin grants are restricted to the Neon dev/auth-dev branches.",
+      "Initial platform-admin grants are restricted to the Neon auth-dev branch.",
     );
   }
 

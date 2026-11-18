@@ -8,7 +8,7 @@ The brand uses a lowercase wordmark and a teal, navy, and gold palette.
 
 ```bash
 npm install
-neon env pull --branch dev
+neon env pull --branch auth-dev
 npm run db:migrate
 npm run db:seed:dev
 npm run dev
@@ -135,9 +135,8 @@ npm run db:migrate
 npm run db:seed:dev
 ```
 
-Seed and role-assignment commands refuse to run except on the `dev` or
-`auth-dev` branch. Database migrations are restricted to those branches by
-default; production migrations require the explicit
+Seed, role-assignment, and database-migration commands are restricted to the
+`auth-dev` branch by default. Production migrations require the explicit
 `ALLOW_PRODUCTION_MIGRATIONS=true` opt-in, `NEON_BRANCH=production`, and a
 direct (unpooled) URL. The migration config loads production environment files
 only with that opt-in. Generate new SQL migrations after editing
@@ -230,10 +229,10 @@ Mobile clients can use Neon Auth's JWT endpoint and send
 `Authorization: Bearer <token>` to the authenticated API; the backend verifies
 the token with the branch JWKS before checking organizer membership.
 
-Apply the admin schema on the `dev` or `auth-dev` Neon branch, then sign in
+Apply the admin schema on the `auth-dev` Neon branch, then sign in
 locally as `empire4josh@gmail.com` and open `/admin/setup`. Confirm the account
 email and run the displayed command from the project directory. The grant
-script refuses branches outside `dev` and `auth-dev`, and allows only the first
+script refuses branches outside `auth-dev`, and allows only the first
 admin grant. Other non-admin accounts cannot view the setup command or admin
 dashboard. Admin review actions are available at `/admin`; each action
 requires a note when requesting changes or rejecting an organizer or event.
