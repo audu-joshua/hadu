@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { isPhoneNumber } from "@/features/events/contact-validation";
+import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
 import {
   getCurrentUser,
   getOrganizerMembership,
@@ -50,19 +50,22 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return apiError(400, "INVALID_PROFILE", "Provide a valid organizer phone number.");
   }
 
-  const contactPhone =
+  const rawContactPhone =
     typeof body.contactPhone === "string" ? body.contactPhone.trim() : "";
-  if (contactPhone && !isPhoneNumber(contactPhone)) {
+  const contactPhone = rawContactPhone
+    ? normalizeNigerianPhoneNumber(rawContactPhone)
+    : null;
+  if (rawContactPhone && !contactPhone) {
     return apiError(
       400,
       "INVALID_PHONE",
-      "Enter a valid phone number with 7 to 15 digits.",
+      "Enter a valid 10-digit Nigerian phone number.",
     );
   }
 
   const [organizer] = await getDatabase()
     .update(organizers)
-    .set({ contactPhone: contactPhone || null, updatedAt: new Date() })
+    .set({ contactPhone, updatedAt: new Date() })
     .where(eq(organizers.id, organizerId))
     .returning({
       id: organizers.id,

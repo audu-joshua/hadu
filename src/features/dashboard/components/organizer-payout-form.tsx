@@ -230,6 +230,13 @@ export function OrganizerPayoutForm({
         </span>
       </div>
 
+      {hasSavedAccountDetails && !savedAccount.hasSubaccount && !isEditing && (
+        <p className="dashboard-profile-notice" role="status">
+          Re-verify this payout account in the current Paystack environment to
+          enable paid ticket checkout.
+        </p>
+      )}
+
       {hasSavedAccountDetails && (
         <div className="organizer-payout-saved-actions">
           <p className="organizer-payout-saved">
@@ -249,7 +256,9 @@ export function OrganizerPayoutForm({
               }}
               type="button"
             >
-              Change payout account
+              {savedAccount.hasSubaccount
+                ? "Change payout account"
+                : "Verify payout account"}
             </button>
           )}
         </div>

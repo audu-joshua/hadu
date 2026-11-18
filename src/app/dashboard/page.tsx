@@ -4,11 +4,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppLoader } from "@/components/app-loader";
-import {
-  DashboardHeader,
-  type DashboardNotification,
-} from "@/features/dashboard/components/dashboard-header";
+import { DashboardHeader } from "@/features/dashboard/components/dashboard-header";
 import { DashboardNavigation } from "@/features/dashboard/components/dashboard-navigation";
+import { buildDashboardNotifications } from "@/features/dashboard/dashboard-notifications";
 import { OrganizerContactForm } from "@/features/dashboard/components/organizer-contact-form";
 import { OrganizerPayoutForm } from "@/features/dashboard/components/organizer-payout-form";
 import { SubmitEventAction } from "@/features/dashboard/components/submit-event-action";
@@ -68,91 +66,10 @@ async function DashboardContent({
     getOrganizerDashboardData(user.id),
     isPlatformAdmin(user.id),
   ]);
-  const managedMemberships = dashboard.memberships.filter(
+  const canManageEvents = dashboard.memberships.some(
     ({ role }) => role === "owner" || role === "admin",
   );
-  const canManageEvents = managedMemberships.length > 0;
-  const setupHref = canManageEvents
-    ? "#organizer-profile-section"
-    : "/create-event";
-  const setupNotifications: DashboardNotification[] = [];
-
-  if (
-    !canManageEvents ||
-    managedMemberships.some(({ organizerContactPhone }) =>
-      !organizerContactPhone?.trim(),
-    )
-  ) {
-    setupNotifications.push({
-      id: "organizer-phone-setup",
-      title: "Set up your phone number",
-      detail: canManageEvents
-        ? "Add a contact number to prefill it on your event details."
-        : "Start creating an event to set up your organizer profile and add its phone number.",
-      href: setupHref,
-      date: null,
-      requiresAction: true,
-    });
-  }
-
-  if (
-    !canManageEvents ||
-    managedMemberships.some(({ hasPaystackSubaccount }) => !hasPaystackSubaccount)
-  ) {
-    setupNotifications.push({
-      id: "organizer-payout-setup",
-      title: "Set up your payout details",
-      detail: canManageEvents
-        ? "Add and verify your bank account to receive event payouts."
-        : "Start creating an event to set up your organizer profile and add bank details for event payouts.",
-      href: setupHref,
-      date: null,
-      requiresAction: true,
-    });
-  }
-
-  const notifications: DashboardNotification[] = [
-    ...setupNotifications,
-    ...dashboard.memberships.flatMap((membership) =>
-      ["pending_review", "changes_requested", "rejected"].includes(
-        membership.organizerStatus,
-      )
-        ? [{
-            id: `organizer-${membership.organizerId}`,
-            title:
-              membership.organizerStatus === "pending_review"
-                ? "Organizer profile under review"
-                : membership.organizerStatus === "changes_requested"
-                  ? "Organizer profile needs changes"
-                  : "Organizer profile was not approved",
-            detail: membership.organizerReviewNote,
-            href: "#organizer-profile-section",
-            date: null,
-            requiresAction: membership.organizerStatus !== "pending_review",
-          }]
-        : [],
-    ),
-    ...dashboard.events.flatMap((event) =>
-      ["pending_review", "changes_requested", "rejected"].includes(event.status)
-        ? [{
-            id: `event-${event.id}`,
-            title:
-              event.status === "pending_review"
-                ? `${event.title} is under review`
-                : event.status === "changes_requested"
-                  ? `Changes requested for ${event.title}`
-                  : `${event.title} was not approved`,
-            detail: event.reviewNote,
-            href:
-              event.status === "changes_requested"
-                ? `/dashboard/events/${encodeURIComponent(event.id)}/edit`
-                : "#events",
-            date: event.updatedAt.toISOString(),
-            requiresAction: event.status !== "pending_review",
-          }]
-        : [],
-    ),
-  ];
+  const notifications = buildDashboardNotifications(dashboard);
   const ticketTypeCount = dashboard.events.reduce(
     (total, event) => total + event.ticketTypeCount,
     0,
@@ -276,10 +193,10 @@ async function DashboardContent({
                     <span className="dashboard-chart-mark" aria-hidden="true">
                       ↗
                     </span>
-                    <strong>Your sales insights will show up here.</strong>
+                    <strong>Sales insights are coming soon.</strong>
                     <p>
-                      Ticket sales and attendee analytics will appear once
-                      online checkout is available.
+                      Track issued tickets and attendee check-in in Tickets.
+                      Sales and revenue reports will follow.
                     </p>
                   </div>
                 </article>
@@ -345,7 +262,8 @@ async function DashboardContent({
 
               <p className="dashboard-data-note">
                 Ticket capacity is configured per event. Sales and attendee
-                totals will appear after checkout is available.
+                check-in are available in Tickets; revenue reports are coming
+                soon.
               </p>
             </>
           ) : dashboard.memberships.length > 0 ? (

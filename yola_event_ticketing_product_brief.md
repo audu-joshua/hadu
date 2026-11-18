@@ -381,8 +381,8 @@ be concurrency-safe.
 5.  Public event listing and event detail page.
 6.  Event calendar with date filtering.
 7.  Guest checkout form.
-8.  Payment integration in test mode, or a clearly labelled simulated
-    payment flow if provider setup is not ready.
+8.  Paystack test mode for development/preview deployments and live payment
+    processing for production.
 9.  Ticket generation with unique QR code after confirmed/simulated
     successful payment.
 10. Ticket email or a demonstrable ticket access page.

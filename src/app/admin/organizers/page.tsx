@@ -10,6 +10,10 @@ import {
   getAdminReviewCounts,
 } from "@/server/admin/review-queue";
 import { requirePlatformAdminPageUser } from "@/server/admin/page-access";
+import {
+  getPaystackMode,
+  isPaystackSubaccountReady,
+} from "@/server/payments/paystack-mode";
 
 export const metadata: Metadata = {
   title: "Organizer reviews | Platform admin",
@@ -133,35 +137,42 @@ async function AdminOrganizerReviewsContent() {
             </p>
             {reviewQueue.verifiedOrganizers.length > 0 ? (
               <div className="admin-payout-organizer-list">
-                {reviewQueue.verifiedOrganizers.map((organizer) => (
-                  <article
-                    className="admin-payout-organizer-card"
-                    key={organizer.id}
-                  >
-                    <div className="admin-review-card-heading">
-                      <div>
-                        <p className="section-kicker">{organizer.slug}</p>
-                        <h3>{organizer.displayName}</h3>
+                {reviewQueue.verifiedOrganizers.map((organizer) => {
+                  const payoutConfigured = isPaystackSubaccountReady(
+                    organizer.paystackSubaccountCode,
+                    organizer.paystackSubaccountMode,
+                    getPaystackMode(process.env.VERCEL_ENV),
+                  );
+                  return (
+                    <article
+                      className="admin-payout-organizer-card"
+                      key={organizer.id}
+                    >
+                      <div className="admin-review-card-heading">
+                        <div>
+                          <p className="section-kicker">{organizer.slug}</p>
+                          <h3>{organizer.displayName}</h3>
+                        </div>
+                        <span
+                          className={`admin-payout-status${payoutConfigured ? " is-configured" : ""}`}
+                        >
+                          {payoutConfigured
+                            ? "Payout configured"
+                            : "Payout setup required"}
+                        </span>
                       </div>
-                      <span
-                        className={`admin-payout-status${organizer.paystackSubaccountCode ? " is-configured" : ""}`}
-                      >
-                        {organizer.paystackSubaccountCode
-                          ? "Payout configured"
-                          : "Payout not configured"}
-                      </span>
-                    </div>
-                    <p className="admin-review-meta">
-                      {organizer.contactPhone || "No contact phone saved"} ·
-                      joined {formatDate(organizer.createdAt)}
-                    </p>
-                    <PayoutSubaccountForm
-                      organizerId={organizer.id}
-                      organizerName={organizer.displayName}
-                      subaccountCode={organizer.paystackSubaccountCode}
-                    />
-                  </article>
-                ))}
+                      <p className="admin-review-meta">
+                        {organizer.contactPhone || "No contact phone saved"} ·
+                        joined {formatDate(organizer.createdAt)}
+                      </p>
+                      <PayoutSubaccountForm
+                        organizerId={organizer.id}
+                        organizerName={organizer.displayName}
+                        subaccountCode={organizer.paystackSubaccountCode}
+                      />
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <div className="admin-empty-workspace">

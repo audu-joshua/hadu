@@ -71,6 +71,20 @@
       "when": 1794922270766,
       "tag": "0009_superb_titanium_man",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794996820331,
+      "tag": "0010_abnormal_stature",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795008757471,
+      "tag": "0011_paystack-subaccount-mode",
+      "breakpoints": true
     }
   ]
 }

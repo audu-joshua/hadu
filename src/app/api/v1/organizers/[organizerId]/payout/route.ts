@@ -17,6 +17,7 @@ import {
   upsertPaystackSubaccount,
 } from "@/server/payments/paystack-payout";
 import { PaymentError } from "@/server/payments/paystack";
+import { getPaystackMode } from "@/server/payments/paystack-mode";
 
 type RouteContext = {
   params: Promise<{ organizerId: string }>;
@@ -151,6 +152,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   try {
+    const paystackMode = getPaystackMode(process.env.VERCEL_ENV);
     const banks = await getNigerianPaystackBanks();
     const bank = banks.find((candidate) => candidate.code === bankCode);
     if (!bank) {
@@ -163,6 +165,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         displayName: organizers.displayName,
         contactPhone: organizers.contactPhone,
         subaccountCode: organizers.paystackSubaccountCode,
+        subaccountMode: organizers.paystackSubaccountMode,
       })
       .from(organizers)
       .where(eq(organizers.id, organizerId))
@@ -172,7 +175,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     const subaccountCode = await upsertPaystackSubaccount({
-      existingCode: organizer.subaccountCode,
+      existingCode:
+        organizer.subaccountMode === paystackMode
+          ? organizer.subaccountCode
+          : null,
       organizerName: organizer.displayName,
       accountNumber,
       bankCode,
@@ -190,6 +196,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           payoutAccountName: accountName,
           payoutAccountNumber: accountNumber,
           paystackSubaccountCode: subaccountCode,
+          paystackSubaccountMode: paystackMode,
           updatedAt: new Date(),
         })
         .where(eq(organizers.id, organizerId))

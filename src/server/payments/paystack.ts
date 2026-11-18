@@ -1,8 +1,18 @@
 import "server-only";
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
 import { calculatePlatformFeeKobo } from "@/features/pricing/pricing-model";
 import { getDatabase, getTransactionalDatabase } from "@/server/db";
+import {
+  createTicketQrToken,
+  hashSecureToken,
+} from "@/server/payments/ticket-tokens";
+import {
+  getPaystackMode,
+  isPaystackSecretForMode,
+  isPaystackSubaccountReady,
+} from "@/server/payments/paystack-mode";
 import {
   events,
   orderItems,
@@ -23,6 +33,7 @@ export type CheckoutInput = {
   eventId: string;
   buyerName: string;
   buyerEmail: string;
+  buyerPhone: string;
   items: Array<{ ticketTypeId: string; quantity: number }>;
 };
 
@@ -59,6 +70,7 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     return null;
   }
   const record = value as Record<string, unknown>;
+  const buyerPhone = normalizeNigerianPhoneNumber(record.buyerPhone);
   if (
     typeof record.eventId !== "string" ||
     !isUuid(record.eventId) ||
@@ -68,6 +80,7 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     typeof record.buyerEmail !== "string" ||
     record.buyerEmail.trim().length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.buyerEmail.trim()) ||
+    !buyerPhone ||
     !Array.isArray(record.items) ||
     record.items.length < 1 ||
     record.items.length > MAX_ORDER_LINES
@@ -103,12 +116,14 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     eventId: record.eventId,
     buyerName: record.buyerName.trim(),
     buyerEmail: record.buyerEmail.trim().toLowerCase(),
+    buyerPhone,
     items,
   };
 }
 
 export async function startCheckout(input: CheckoutInput, appOrigin: string) {
   const database = getTransactionalDatabase();
+  const paystackMode = getPaystackMode(process.env.VERCEL_ENV);
   const accessToken = randomBytes(32).toString("base64url");
   const reference = `hadu_${randomUUID().replaceAll("-", "")}`;
   const now = new Date();
@@ -125,6 +140,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
         startsAt: events.startsAt,
         organizerStatus: organizers.status,
         subaccountCode: organizers.paystackSubaccountCode,
+        subaccountMode: organizers.paystackSubaccountMode,
       })
       .from(events)
       .innerJoin(organizers, eq(organizers.id, events.organizerId))
@@ -144,6 +160,14 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
         "This event is not available for ticket purchase.",
       );
     }
+
+    const subaccountCode = isPaystackSubaccountReady(
+      event.subaccountCode,
+      event.subaccountMode,
+      paystackMode,
+    )
+      ? event.subaccountCode
+      : null;
 
     const requestedIds = input.items.map(({ ticketTypeId }) => ticketTypeId);
     const ticketRows = await transaction
@@ -223,7 +247,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
       0,
     );
     const paidTicketsSelected = items.some((item) => item.ticket.priceNgn > 0);
-    if (paidTicketsSelected && !event.subaccountCode) {
+    if (paidTicketsSelected && !subaccountCode) {
       throw new PaymentError(
         409,
         "PAYOUT_NOT_CONFIGURED",
@@ -252,11 +276,12 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
         eventId: event.id,
         buyerName: input.buyerName,
         buyerEmail: input.buyerEmail,
+        buyerPhone: input.buyerPhone,
         status: freeOrder ? "paid" : "pending",
         subtotalKobo,
         haduFeeKobo,
         totalKobo,
-        accessTokenHash: hashToken(accessToken),
+        accessTokenHash: hashSecureToken(accessToken),
         holdExpiresAt,
       })
       .returning({ id: orders.id });
@@ -302,7 +327,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
           orderItemId: item.id,
           eventId: event.id,
           ticketTypeId: item.ticketTypeId,
-          tokenHash: hashToken(createTicketQrToken(accessToken, id)),
+          tokenHash: hashSecureToken(createTicketQrToken(accessToken, id)),
           status: freeOrder ? ("valid" as const) : ("pending" as const),
         };
       }),
@@ -321,7 +346,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
       id: createdOrder.id,
       totalKobo,
       freeOrder,
-      subaccountCode: event.subaccountCode ?? "",
+      subaccountCode: subaccountCode ?? "",
       transactionChargeKobo: haduFeeKobo,
     };
   });
@@ -750,11 +775,12 @@ export async function readPaystackResponse(response: Response) {
 
 export function getPaystackSecret() {
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret || !secret.startsWith("sk_test_")) {
+  const mode = getPaystackMode(process.env.VERCEL_ENV);
+  if (!isPaystackSecretForMode(secret, mode)) {
     throw new PaymentError(
       503,
-      "TEST_PAYMENT_NOT_CONFIGURED",
-      "Paystack test mode is not configured on this server.",
+      "PAYSTACK_KEY_NOT_CONFIGURED",
+      `Paystack ${mode} mode is not configured on this server.`,
     );
   }
 
@@ -861,20 +887,9 @@ async function failPendingOrder(orderId: string) {
   });
 }
 
-function createTicketQrToken(accessToken: string, ticketId: string) {
-  const signature = createHmac("sha256", accessToken)
-    .update(ticketId)
-    .digest("base64url");
-  return `${ticketId}.${signature}`;
-}
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 function tokensMatch(expectedHash: string, token: string) {
   const expected = Buffer.from(expectedHash, "hex");
-  const actual = Buffer.from(hashToken(token), "hex");
+  const actual = Buffer.from(hashSecureToken(token), "hex");
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { ButtonSpinner } from "@/components/button-spinner";
 import { authClient } from "@/lib/auth/client";
+import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
 import { EVENT_CATEGORIES, type EventCategory } from "@/features/events/types";
 import { getYolaDateKey } from "@/features/events/date-utils";
 import {
@@ -27,6 +28,7 @@ import {
 import { EventDatePicker } from "./event-date-picker";
 import { EventCreatorChrome } from "./event-creator-chrome";
 import { EventTimePicker } from "./event-time-picker";
+import { NigerianPhoneInput } from "./nigerian-phone-input";
 
 const MAX_POSTER_SIZE = 4 * 1024 * 1024;
 const ACCEPTED_POSTER_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -330,12 +332,19 @@ export function CreateEventForm({
       return;
     }
 
+    const normalizedContactPhone =
+      normalizeNigerianPhoneNumber(contactPhone);
+    if (!normalizedContactPhone) {
+      setErrorMessage("Enter a valid 10-digit Nigerian phone number.");
+      return;
+    }
+
     const newDraftId = draftId ?? crypto.randomUUID();
     let draft: CreateEventDraft = {
       draftId: newDraftId,
       ...details,
       contactEmail,
-      contactPhone,
+      contactPhone: normalizedContactPhone,
       ...schedule,
       ticketTypes: validatedTickets,
       ...(initialDraft?.savedEvent
@@ -515,18 +524,16 @@ export function CreateEventForm({
                 </label>
                 <label className="create-event-field">
                   <span>Contact phone</span>
-                  <input
-                    autoComplete="tel"
-                    maxLength={30}
-                    minLength={7}
-                    onChange={(event) => {
+                  <NigerianPhoneInput
+                    id="event-contact-phone"
+                    onChange={(nationalNumber) => {
                       setContactPhoneEdited(true);
-                      const contactPhone = event.currentTarget.value;
-                      setDetails((current) => ({ ...current, contactPhone }));
+                      setDetails((current) => ({
+                        ...current,
+                        contactPhone: nationalNumber,
+                      }));
                     }}
-                    placeholder="+234 800 000 0000"
                     required
-                    type="tel"
                     value={contactPhone}
                   />
                 </label>

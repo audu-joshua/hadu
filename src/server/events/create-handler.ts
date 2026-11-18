@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
-import { isPhoneNumber } from "@/features/events/contact-validation";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
 import {
   EVENT_CATEGORIES,
   type EventCategory,
@@ -183,6 +183,7 @@ export async function createEvent(request: Request) {
       const memberships = await transaction
         .select({
           organizerId: organizerMembers.organizerId,
+          contactPhone: organizers.contactPhone,
         })
         .from(organizerMembers)
         .innerJoin(
@@ -210,6 +211,7 @@ export async function createEvent(request: Request) {
           .values({
             slug: organizerSlug,
             displayName: organizerName,
+            contactPhone: payload.contactPhone,
             status: "unverified",
           })
           .returning({ id: organizers.id });
@@ -220,6 +222,16 @@ export async function createEvent(request: Request) {
           userId: user.id,
           role: "owner",
         });
+      } else if (memberships[0].contactPhone === null) {
+        await transaction
+          .update(organizers)
+          .set({ contactPhone: payload.contactPhone, updatedAt: new Date() })
+          .where(
+            and(
+              eq(organizers.id, organizerId),
+              isNull(organizers.contactPhone),
+            ),
+          );
       }
 
       const [event] = await transaction
@@ -527,6 +539,7 @@ function parseCreateEventPayload(value: unknown): CreateEventPayload | null {
   }
 
   const record = value as Record<string, unknown>;
+  const contactPhone = normalizeNigerianPhoneNumber(record.contactPhone);
   if (
     typeof record.draftId !== "string" ||
     !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(record.draftId) ||
@@ -535,7 +548,7 @@ function parseCreateEventPayload(value: unknown): CreateEventPayload | null {
     typeof record.category !== "string" ||
     !isEventCategory(record.category) ||
     !isEmail(record.contactEmail) ||
-    !isPhoneNumber(record.contactPhone) ||
+    !contactPhone ||
     typeof record.startDate !== "string" ||
     typeof record.startTime !== "string" ||
     typeof record.endDate !== "string" ||
@@ -572,7 +585,7 @@ function parseCreateEventPayload(value: unknown): CreateEventPayload | null {
     aboutEvent: record.aboutEvent.trim(),
     category: record.category,
     contactEmail: record.contactEmail.trim(),
-    contactPhone: record.contactPhone.trim(),
+    contactPhone,
     startDate: record.startDate,
     startTime: record.startTime,
     endDate: record.endDate,
