@@ -429,7 +429,11 @@ export function CreateEventReview({
                     : "Save a private draft for later, or submit it directly for review."}
                 </p>
                 <div className="create-event-review-actions">
-                  <Link className="button-secondary" href={editHref}>
+                  <Link
+                    className="button-secondary"
+                    href={editHref}
+                    replace={Boolean(onClose)}
+                  >
                     Edit event
                   </Link>
                   {draft.savedEvent ? (
@@ -483,7 +487,11 @@ export function CreateEventReview({
                 >
                   I already have an account
                 </Link>
-                <Link className="button-secondary" href={editHref}>
+                <Link
+                  className="button-secondary"
+                  href={editHref}
+                  replace={Boolean(onClose)}
+                >
                   Edit event
                 </Link>
               </>

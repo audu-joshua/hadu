@@ -15,7 +15,7 @@ type EventCreatorDialogProps = {
   children: ReactNode;
 };
 
-const CLOSE_ANIMATION_MS = 280;
+const CLOSE_ANIMATION_MS = 320;
 const EventCreatorCloseContext = createContext<(() => void) | null>(null);
 
 export function useEventCreatorDialogClose() {
@@ -36,6 +36,7 @@ export function EventCreatorDialog({
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const isClosingRef = useRef(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -45,6 +46,9 @@ export function EventCreatorDialog({
       return;
     }
 
+    isClosingRef.current = false;
+    setIsClosing(false);
+    setIsVisible(false);
     const previousOverflow = document.body.style.overflow;
     dialog.showModal();
     document.body.style.overflow = "hidden";
@@ -54,7 +58,9 @@ export function EventCreatorDialog({
       window.cancelAnimationFrame(frame);
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
       }
+      isClosingRef.current = false;
       document.body.style.overflow = previousOverflow;
       if (dialog.open) {
         dialog.close();
@@ -63,10 +69,11 @@ export function EventCreatorDialog({
   }, []);
 
   function closeDialog() {
-    if (isClosing) {
+    if (isClosingRef.current) {
       return;
     }
 
+    isClosingRef.current = true;
     setIsClosing(true);
     setIsVisible(false);
     closeTimerRef.current = window.setTimeout(() => {
@@ -78,6 +85,12 @@ export function EventCreatorDialog({
     <dialog
       aria-label={ariaLabel}
       className={`event-creator-dialog${isVisible ? " is-visible" : ""}${isClosing ? " is-closing" : ""}`}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          closeDialog();
+        }
+      }}
       onCancel={(event) => {
         event.preventDefault();
         closeDialog();

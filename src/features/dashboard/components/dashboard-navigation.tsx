@@ -2,16 +2,50 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
 
 export function DashboardNavigation({
+  platformAdmin,
   userName,
 }: {
+  platformAdmin: boolean;
   userName: string;
 }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    }
+    function closeOnDesktop() {
+      if (window.matchMedia("(min-width: 761px)").matches) {
+        setIsMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeOnDesktop);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnDesktop);
+    };
+  }, [isMenuOpen]);
+
   return (
-    <aside className="dashboard-sidebar">
+    <aside
+      className={`dashboard-sidebar${isMenuOpen ? " is-mobile-menu-open" : ""}`}
+    >
       <div className="dashboard-sidebar-top">
         <Link
           aria-label="hadu. organizer dashboard"
@@ -26,6 +60,44 @@ export function DashboardNavigation({
             width={3026}
           />
         </Link>
+        <button
+          aria-controls="dashboard-sidebar-drawer"
+          aria-expanded={isMenuOpen}
+          aria-label={
+            isMenuOpen ? "Close workspace menu" : "Open workspace menu"
+          }
+          className="dashboard-mobile-menu-toggle"
+          onClick={() => setIsMenuOpen((open) => !open)}
+          type="button"
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+      </div>
+
+      {isMenuOpen && (
+        <button
+          aria-label="Close workspace menu"
+          className="dashboard-sidebar-backdrop"
+          onClick={() => setIsMenuOpen(false)}
+          type="button"
+        />
+      )}
+
+      <div className="dashboard-sidebar-drawer" id="dashboard-sidebar-drawer">
+        <div className="dashboard-sidebar-drawer-top">
+          <strong>Workspace menu</strong>
+          <button
+            aria-label="Close workspace menu"
+            className="dashboard-mobile-menu-close"
+            onClick={() => setIsMenuOpen(false)}
+            type="button"
+          >
+            <span />
+            <span />
+          </button>
+        </div>
         <div className="dashboard-sidebar-account">
           <span className="dashboard-account-avatar" aria-hidden="true">
             {userName.slice(0, 1).toUpperCase()}
@@ -33,77 +105,104 @@ export function DashboardNavigation({
           <span className="dashboard-account-name">{userName}</span>
           <SignOutButton />
         </div>
+
+        <nav
+          aria-label="Organizer workspace"
+          className="dashboard-nav"
+          onClick={() => setIsMenuOpen(false)}
+        >
+          <p className="dashboard-nav-heading">Workspace</p>
+          <Link
+            aria-current="page"
+            className="dashboard-nav-item is-active"
+            href="/dashboard"
+          >
+            <DashboardIcon />
+            <span>Dashboard</span>
+          </Link>
+          <a className="dashboard-nav-item" href="#events">
+            <EventsIcon />
+            <span>Events</span>
+          </a>
+          <span
+            aria-disabled="true"
+            className="dashboard-nav-item is-unavailable"
+            title="Ticket management is coming soon"
+          >
+            <TicketIcon />
+            <span>Tickets</span>
+            <small>Coming soon</small>
+          </span>
+
+          <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
+            Management
+          </p>
+          <span
+            aria-disabled="true"
+            className="dashboard-nav-item is-unavailable"
+            title="Team management is coming soon"
+          >
+            <TeamIcon />
+            <span>Team</span>
+            <small>Coming soon</small>
+          </span>
+          <span
+            aria-disabled="true"
+            className="dashboard-nav-item is-unavailable"
+            title="Earnings are coming soon"
+          >
+            <EarningsIcon />
+            <span>Earnings</span>
+            <small>Coming soon</small>
+          </span>
+          <span
+            aria-disabled="true"
+            className="dashboard-nav-item is-unavailable"
+            title="Reports are coming soon"
+          >
+            <ReportsIcon />
+            <span>Reports</span>
+            <small>Coming soon</small>
+          </span>
+
+          <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
+            Account
+          </p>
+          <Link className="dashboard-nav-item" href="/">
+            <PublicSiteIcon />
+            <span>View public site</span>
+          </Link>
+          {platformAdmin && (
+            <Link className="dashboard-nav-item" href="/admin">
+              <AdminIcon />
+              <span>Admin dashboard</span>
+            </Link>
+          )}
+          <PricingMenuItem className="dashboard-nav-item dashboard-nav-button">
+            <PricingIcon />
+            <span>Pricing</span>
+          </PricingMenuItem>
+        </nav>
       </div>
-
-      <nav aria-label="Organizer workspace" className="dashboard-nav">
-        <p className="dashboard-nav-heading">Workspace</p>
-        <Link
-          aria-current="page"
-          className="dashboard-nav-item is-active"
-          href="/dashboard"
-        >
-          <DashboardIcon />
-          <span>Dashboard</span>
-        </Link>
-        <a className="dashboard-nav-item" href="#events">
-          <EventsIcon />
-          <span>Events</span>
-        </a>
-        <a className="dashboard-nav-item" href="#notifications">
-          <NotificationIcon />
-          <span>Notifications</span>
-        </a>
-        <span
-          aria-disabled="true"
-          className="dashboard-nav-item is-unavailable"
-          title="Ticket management is coming soon"
-        >
-          <TicketIcon />
-          <span>Tickets</span>
-          <small>Coming soon</small>
-        </span>
-
-        <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
-          Management
-        </p>
-        <span
-          aria-disabled="true"
-          className="dashboard-nav-item is-unavailable"
-          title="Team management is coming soon"
-        >
-          <TeamIcon />
-          <span>Team</span>
-          <small>Coming soon</small>
-        </span>
-        <span
-          aria-disabled="true"
-          className="dashboard-nav-item is-unavailable"
-          title="Earnings are coming soon"
-        >
-          <EarningsIcon />
-          <span>Earnings</span>
-          <small>Coming soon</small>
-        </span>
-        <span
-          aria-disabled="true"
-          className="dashboard-nav-item is-unavailable"
-          title="Reports are coming soon"
-        >
-          <ReportsIcon />
-          <span>Reports</span>
-          <small>Coming soon</small>
-        </span>
-
-        <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
-          Account
-        </p>
-        <PricingMenuItem className="dashboard-nav-item dashboard-nav-button">
-          <PricingIcon />
-          <span>Pricing</span>
-        </PricingMenuItem>
-      </nav>
-
     </aside>
+  );
+}
+
+function PublicSiteIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="7" />
+      <path d="M3 10h14M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14" />
+    </svg>
+  );
+}
+
+function AdminIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <path d="M3 16.5h14M5 13V9M10 13V5M15 13V7" />
+      <path d="M4 5.5h3M8.5 2.5h3M13 4h3" />
+    </svg>
   );
 }
 
@@ -167,14 +266,6 @@ function PricingIcon() {
     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
       <circle cx="10" cy="10" r="7" />
       <path d="M12.5 7.5c-.4-.7-1.2-1-2.2-1-1.2 0-2 .6-2 1.5 0 2.3 4.4 1 4.4 3.4 0 1-.9 1.8-2.3 1.8-1 0-1.9-.4-2.4-1.2M10.1 5v10" />
-    </svg>
-  );
-}
-
-function NotificationIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-      <path d="M15.5 7.7a5.5 5.5 0 0 0-11 0c0 6.3-2 6.3-2 7.4h15c0-1.1-2-1.1-2-7.4ZM8 17.2h4" />
     </svg>
   );
 }

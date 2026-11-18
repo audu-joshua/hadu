@@ -25,7 +25,9 @@ export async function sendWelcomeEmail(
     : "Welcome!";
   const content = `<p style="color:#4d6478;line-height:1.7;">${greeting}</p>
     <p style="color:#4d6478;line-height:1.7;">Your hadu. account is ready. Discover local events, keep your tickets together, and manage events from one place.</p>
-    <p style="margin:24px 0;"><a href="${appUrl}" style="display:inline-block;padding:13px 20px;border-radius:999px;background:#0f6b6b;color:#fff;font-weight:700;">Explore events</a></p>`;
+    <p style="color:#4d6478;line-height:1.7;">If you plan to host events, your Dashboard will remind you to add an organizer phone number and verify your bank payout details. If you have not created an organizer workspace yet, start an event and we will set it up for you.</p>
+    <p style="margin:24px 0;"><a href="${appUrl}/dashboard" style="display:inline-block;padding:13px 20px;border-radius:999px;background:#0f6b6b;color:#fff;font-weight:700;">Open your dashboard</a></p>
+    <p style="color:#4d6478;line-height:1.7;">Ready to discover something new? <a href="${appUrl}/events" style="color:#0f6b6b;font-weight:700;">Explore events</a>.</p>`;
 
   await sendHaduEmail({
     to: email,
