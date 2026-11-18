@@ -1967,6 +1967,71 @@ button {
   margin-top: 3px;
 }
 
+.auth-divider {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.auth-google-button {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--white);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.auth-google-button:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--green-light);
+  transform: translateY(-1px);
+}
+
+.auth-google-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.auth-google-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.auth-google-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.auth-google-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .auth-error {
   margin: 0;
   color: #a33030;
@@ -8451,6 +8516,498 @@ button {
   .organizer-contact-actions button,
   .organizer-payout-submit {
     width: 100%;
+  }
+}
+
+.team-accept-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f4f8f8;
+}
+
+.team-accept-card {
+  width: min(480px, 100%);
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  text-align: center;
+}
+
+.team-accept-card h1 {
+  margin: 6px 0 10px;
+  font-size: 24px;
+}
+
+.team-accept-card p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.team-check-in-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f4f8f8;
+}
+
+.team-check-in-shell {
+  width: min(560px, 100%);
+  text-align: center;
+}
+
+.team-check-in-shell h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(28px, 7vw, 38px);
+  letter-spacing: -1px;
+}
+
+.team-check-in-shell > p:not(.section-kicker) {
+  margin: 0 auto 18px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.dashboard-performance-filter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dashboard-performance-filter select {
+  max-width: 220px;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.dashboard-performance-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 184px;
+  align-content: center;
+  margin-top: 17px;
+}
+
+.dashboard-performance-stats div {
+  display: grid;
+  gap: 7px;
+  min-height: 92px;
+  align-content: center;
+  padding: 12px;
+  border: 1px solid #edf1f1;
+  border-radius: 10px;
+  background: #fbfcfc;
+}
+
+.dashboard-performance-stats span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.dashboard-performance-stats strong {
+  font-size: 16px;
+}
+
+.custom-select {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+}
+
+.custom-select::after {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.custom-select select,
+.dashboard-performance-filter select,
+.team-event-select select {
+  width: 100%;
+  min-height: 42px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 8px 34px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+
+.custom-select select:hover,
+.dashboard-performance-filter select:hover,
+.team-event-select select:hover {
+  border-color: #a9caca;
+}
+
+.custom-select select:focus-visible,
+.dashboard-performance-filter select:focus-visible,
+.team-event-select select:focus-visible {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgb(15 107 107 / 10%);
+}
+
+.team-event-select {
+  align-items: center;
+}
+
+.team-event-select label {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 42px;
+}
+
+.team-invite-form .button-primary {
+  min-width: 118px;
+  min-height: 42px;
+  justify-content: center;
+}
+
+.team-event-select {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.team-event-select select {
+  min-width: 260px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+}
+
+.team-management {
+  display: grid;
+  gap: 14px;
+}
+
+.team-invite-card,
+.team-list-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  padding: 20px;
+}
+
+.team-invite-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.75fr);
+  gap: 20px;
+}
+
+.team-invite-card h2,
+.team-list-heading h2 {
+  margin: 4px 0 6px;
+  font-size: 17px;
+}
+
+.team-invite-card p,
+.team-list-empty {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.team-invite-form {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+}
+
+.team-invite-form div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.team-invite-form input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.team-message {
+  margin: 0;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.team-message.is-error {
+  color: #b33d43;
+}
+
+.team-member-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  border-top: 1px solid #edf1f1;
+}
+
+.team-member-row:first-of-type {
+  border-top: 0;
+}
+
+.team-member-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.team-member-row strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.team-member-row span {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.team-member-stat {
+  text-align: center;
+}
+
+.team-access-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #a9caca;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.team-access-button.is-disable {
+  border-color: #e6b9bc;
+  color: #a33c42;
+}
+
+.legal-page {
+  min-height: 60vh;
+  padding: clamp(36px, 7vw, 88px) 20px;
+  background: #f7f9f8;
+}
+
+.legal-document {
+  width: min(100%, 800px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--white);
+}
+
+.legal-back-link {
+  display: inline-flex;
+  margin-bottom: 34px;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.legal-document h1 {
+  margin: 8px 0;
+  color: var(--ink);
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.1;
+}
+
+.legal-document > p:not(.section-kicker, .legal-updated),
+.legal-document section p,
+.legal-document li {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.legal-updated {
+  margin: 12px 0 28px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legal-document section {
+  margin-top: 32px;
+}
+
+.legal-document section h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 21px;
+}
+
+.legal-document ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.legal-document a:not(.legal-back-link) {
+  color: var(--teal);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .team-event-select {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .team-event-select select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .team-invite-card {
+    grid-template-columns: 1fr;
+  }
+
+  .team-invite-form div {
+    grid-template-columns: 1fr;
+  }
+
+  .team-member-row {
+    grid-template-columns: minmax(0, 1fr) 64px auto;
+  }
+}
+
+.team-invitation-invalid {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+  place-items: center;
+  padding: 88px 20px 70px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(15 107 107 / 9%), transparent 48%),
+    var(--paper);
+}
+
+.team-invitation-brand {
+  position: absolute;
+  top: 26px;
+  left: clamp(20px, 5vw, 64px);
+  display: inline-flex;
+  max-width: calc(100% - 40px);
+}
+
+.team-invitation-invalid-card {
+  display: grid;
+  width: min(100%, 520px);
+  min-width: 0;
+  justify-items: center;
+  padding: clamp(28px, 7vw, 52px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.team-invitation-icon {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 1px solid rgb(15 107 107 / 12%);
+  border-radius: 20px;
+  color: var(--teal);
+  background:
+    radial-gradient(circle at 30% 20%, #fff 0 15%, transparent 58%),
+    var(--green-light);
+}
+
+.team-invitation-icon svg {
+  width: 40px;
+  height: 40px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.team-invitation-invalid-card .section-kicker {
+  margin: 0 0 9px;
+}
+
+.team-invitation-invalid-card h1 {
+  width: 100%;
+  max-width: 400px;
+  margin: 0;
+  font-size: clamp(27px, 6vw, 38px);
+  letter-spacing: -1.4px;
+}
+
+.team-invitation-invalid-card > p:not(.section-kicker) {
+  width: 100%;
+  max-width: 380px;
+  margin: 13px 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.team-invitation-invalid-card .button-secondary {
+  min-height: 43px;
+  justify-content: center;
+  padding: 0 18px;
+}
+
+.team-invitation-footer {
+  position: absolute;
+  bottom: 24px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+@media (max-width: 460px) {
+  .team-invitation-invalid {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  .team-invitation-invalid-card {
+    padding: 32px 21px;
   }
 }
 

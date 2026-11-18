@@ -140,15 +140,14 @@ export function DashboardNavigation({
           <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
             Management
           </p>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Team management is coming soon"
+          <Link
+            aria-current={pathname.startsWith("/dashboard/team") ? "page" : undefined}
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/team") ? " is-active" : ""}`}
+            href="/dashboard/team"
           >
             <TeamIcon />
             <span>Team</span>
-            <small>Coming soon</small>
-          </span>
+          </Link>
           <span
             aria-disabled="true"
             className="dashboard-nav-item is-unavailable"

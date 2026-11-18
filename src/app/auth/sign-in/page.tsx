@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthScreen } from "@/features/auth/components/auth-screen";
 import { AuthScreenLoading } from "@/features/auth/components/auth-screen-loading";
-import { getCreateEventReturnPath } from "@/features/auth/return-path";
+import { getSafeAuthReturnPath } from "@/features/auth/return-path";
 
 type SignInPageProps = {
   searchParams: Promise<{ returnTo?: string | string[] }>;
@@ -23,7 +23,7 @@ export default function SignInPage({ searchParams }: SignInPageProps) {
 
 async function SignInContent({ searchParams }: SignInPageProps) {
   const { returnTo: requestedReturnTo } = await searchParams;
-  const returnTo = getCreateEventReturnPath(requestedReturnTo);
+  const returnTo = getSafeAuthReturnPath(requestedReturnTo);
 
   return <AuthScreen initialMode="sign-in" key="sign-in" returnTo={returnTo} />;
 }

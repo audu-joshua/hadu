@@ -5,6 +5,8 @@ export default auth.middleware({
   publicRoutes: [
     "/",
     "/pricing",
+    "/privacy-policy",
+    "/terms-of-service",
     "/events",
     "/create-event",
     "/api/v1/events",

@@ -60,6 +60,15 @@ export const ticketStatusEnum = pgEnum("ticket_status", [
   "checked_in",
   "void",
 ]);
+export const eventTeamRoleEnum = pgEnum("event_team_role", ["check_in"]);
+export const eventTeamMemberStatusEnum = pgEnum("event_team_member_status", [
+  "active",
+  "disabled",
+]);
+export const eventTeamInvitationStatusEnum = pgEnum(
+  "event_team_invitation_status",
+  ["pending", "accepted", "revoked", "expired"],
+);
 
 export const organizers = pgTable(
   "organizers",
@@ -337,6 +346,7 @@ export const tickets = pgTable(
     tokenHash: text("token_hash").notNull(),
     status: ticketStatusEnum("status").notNull().default("pending"),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    checkedInByUserId: text("checked_in_by_user_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -367,6 +377,54 @@ export const organizerMembers = pgTable(
       table.userId,
     ),
     index("organizer_members_user_idx").on(table.userId),
+  ],
+);
+
+export const eventTeamMembers = pgTable(
+  "event_team_members",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    role: eventTeamRoleEnum("role").notNull().default("check_in"),
+    status: eventTeamMemberStatusEnum("status").notNull().default("active"),
+    invitedByUserId: text("invited_by_user_id").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("event_team_members_event_user_idx").on(table.eventId, table.userId),
+    index("event_team_members_event_status_idx").on(table.eventId, table.status),
+  ],
+);
+
+export const eventTeamInvitations = pgTable(
+  "event_team_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    email: varchar("email", { length: 254 }).notNull(),
+    tokenHash: text("token_hash").notNull(),
+    role: eventTeamRoleEnum("role").notNull().default("check_in"),
+    status: eventTeamInvitationStatusEnum("status").notNull().default("pending"),
+    invitedByUserId: text("invited_by_user_id").notNull(),
+    acceptedUserId: text("accepted_user_id"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("event_team_invitations_token_hash_idx").on(table.tokenHash),
+    index("event_team_invitations_event_status_idx").on(table.eventId, table.status),
   ],
 );
 

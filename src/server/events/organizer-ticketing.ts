@@ -14,6 +14,7 @@ import {
   events,
   organizerAuditLogs,
   organizerMembers,
+  eventTeamMembers,
   orderItems,
   orders,
   tickets,
@@ -296,7 +297,7 @@ export async function checkInOrganizerTicket({
   const tokenHash = hashSecureToken(qrToken);
 
   return getTransactionalDatabase().transaction(async (transaction) => {
-    const [event] = await transaction
+    let [event] = await transaction
       .select({ organizerId: events.organizerId })
       .from(events)
       .innerJoin(
@@ -313,6 +314,21 @@ export async function checkInOrganizerTicket({
         ),
       )
       .limit(1);
+
+    if (!event) {
+      [event] = await transaction
+        .select({ organizerId: events.organizerId, title: events.title })
+        .from(events)
+        .innerJoin(eventTeamMembers, eq(eventTeamMembers.eventId, events.id))
+        .where(and(
+          eq(events.id, eventId),
+          eq(eventTeamMembers.userId, userId),
+          eq(eventTeamMembers.status, "active"),
+          eq(eventTeamMembers.role, "check_in"),
+          inArray(events.status, ["published", "completed"]),
+        ))
+        .limit(1);
+    }
 
     if (!event) {
       return { status: "event_unavailable" };
@@ -371,7 +387,7 @@ export async function checkInOrganizerTicket({
     const checkedInAt = new Date();
     const [checkedInTicket] = await transaction
       .update(tickets)
-      .set({ status: "checked_in", checkedInAt })
+      .set({ status: "checked_in", checkedInAt, checkedInByUserId: userId })
       .where(and(eq(tickets.id, ticket.id), eq(tickets.status, "valid")))
       .returning({ id: tickets.id });
 

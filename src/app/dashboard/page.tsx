@@ -20,6 +20,7 @@ import {
   getOrganizerDashboardData,
   type OrganizerDashboardEvent,
 } from "@/server/events/organizer-dashboard";
+import { getOrganizerPerformance } from "@/server/events/organizer-performance";
 
 export const metadata: Metadata = {
   title: "Organizer dashboard",
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 type OrganizerDashboardPageProps = {
-  searchParams: Promise<{ continueTo?: string | string[] }>;
+  searchParams: Promise<{ continueTo?: string | string[]; eventId?: string | string[] }>;
 };
 
 export default function OrganizerDashboardPage({
@@ -53,7 +54,7 @@ async function DashboardContent({
   searchParams,
 }: OrganizerDashboardPageProps) {
   await connection();
-  const [{ continueTo: requestedContinueTo }, user] = await Promise.all([
+  const [{ continueTo: requestedContinueTo, eventId: requestedEventId }, user] = await Promise.all([
     searchParams,
     getCurrentUser(),
   ]);
@@ -62,9 +63,13 @@ async function DashboardContent({
   }
 
   const continueTo = getCreateEventReturnPath(requestedContinueTo);
-  const [dashboard, platformAdmin] = await Promise.all([
+  const [dashboard, platformAdmin, performance] = await Promise.all([
     getOrganizerDashboardData(user.id),
     isPlatformAdmin(user.id),
+    getOrganizerPerformance(
+      user.id,
+      Array.isArray(requestedEventId) ? requestedEventId[0] : requestedEventId,
+    ),
   ]);
   const canManageEvents = dashboard.memberships.some(
     ({ role }) => role === "owner" || role === "admin",
@@ -185,20 +190,36 @@ async function DashboardContent({
                       <p className="section-kicker">Performance</p>
                       <h2>Ticket sales analytics</h2>
                     </div>
-                    <span className="dashboard-insight-tag">
-                      {ticketTypeCount} ticket types
-                    </span>
+                    {performance.events.length > 0 ? (
+                      <form className="dashboard-performance-filter" method="get">
+                        <label className="sr-only" htmlFor="performance-event">Select event</label>
+                        <div className="custom-select">
+                          <select id="performance-event" name="eventId" defaultValue={performance.selectedEventId ?? ""}>
+                            {performance.events.map((event) => (
+                              <option key={event.id} value={event.id}>{event.title}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <button className="button-secondary" type="submit">View</button>
+                      </form>
+                    ) : (
+                      <span className="dashboard-insight-tag">{ticketTypeCount} ticket types</span>
+                    )}
                   </div>
-                  <div className="dashboard-chart-empty">
-                    <span className="dashboard-chart-mark" aria-hidden="true">
-                      ↗
-                    </span>
-                    <strong>Sales insights are coming soon.</strong>
-                    <p>
-                      Track issued tickets and attendee check-in in Tickets.
-                      Sales and revenue reports will follow.
-                    </p>
-                  </div>
+                  {performance.events.length > 0 ? (
+                    <div className="dashboard-performance-stats">
+                      <div><span>Tickets sold</span><strong>{performance.sold.toLocaleString("en-NG")}</strong></div>
+                      <div><span>Gross sales</span><strong>{formatNgn(performance.grossSalesKobo)}</strong></div>
+                      <div><span>Checked in</span><strong>{performance.checkInRate}%</strong></div>
+                      <div><span>Paid orders</span><strong>{performance.paidOrders.toLocaleString("en-NG")}</strong></div>
+                    </div>
+                  ) : (
+                    <div className="dashboard-chart-empty">
+                      <span className="dashboard-chart-mark" aria-hidden="true">↗</span>
+                      <strong>No published event analytics yet.</strong>
+                      <p>Ticket sales and check-ins appear after an event is published.</p>
+                    </div>
+                  )}
                 </article>
                 <article className="dashboard-insight-card dashboard-revenue-card">
                   <p className="section-kicker">Your events</p>
@@ -291,6 +312,14 @@ async function DashboardContent({
       </main>
     </div>
   );
+}
+
+function formatNgn(kobo: number) {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(kobo / 100);
 }
 
 function DashboardStat({

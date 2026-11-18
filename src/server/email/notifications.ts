@@ -182,6 +182,32 @@ export async function sendTicketReceiptEmail(input: {
   });
 }
 
+export async function sendTeamInvitationEmail(input: {
+  email: string;
+  event: string;
+  expiresAt: Date;
+  invitationToken: string;
+  invitedByName: string;
+}) {
+  const expires = new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Lagos",
+  }).format(input.expiresAt);
+  const acceptUrl = `${getPublicAppUrl()}/dashboard/team/accept/${encodeURIComponent(input.invitationToken)}`;
+  const content = `<p style="color:#4d6478;line-height:1.7;">${escapeEmailHtml(input.invitedByName)} invited you to help check guests into <strong>${escapeEmailHtml(input.event)}</strong>.</p>
+    <p style="color:#4d6478;line-height:1.7;">This link grants check-in access for this event only. It expires ${escapeEmailHtml(expires)}.</p>
+    <p style="margin:24px 0;"><a href="${escapeEmailHtml(acceptUrl)}" style="display:inline-block;padding:13px 20px;border-radius:999px;background:#0f6b6b;color:#fff;font-weight:700;">Accept invitation</a></p>
+    <p style="color:#4d6478;font-size:12px;line-height:1.7;">Tap this unique link to open the event scanner. No account or password is needed.</p>`;
+
+  await sendHaduEmail({
+    to: input.email,
+    subject: `You're invited to check in guests for ${input.event}`,
+    html: renderEmailLayout("Event team invitation", content),
+    idempotencyKey: `team-invite-${input.invitationToken}`,
+  });
+}
+
 export async function notifyAdminOfEventSubmission(input: {
   eventId: string;
   organizerName: string;
