@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ButtonSpinner } from "@/components/button-spinner";
+import { NigerianPhoneInput } from "@/features/events/components/nigerian-phone-input";
 import { formatNaira } from "@/features/events/date-utils";
 import type { EventTicketType } from "@/features/events/types";
 
@@ -20,6 +21,7 @@ export function TicketCheckout({
   const [ticketSearch, setTicketSearch] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [buyerPhone, setBuyerPhone] = useState("");
 
   const selectedTickets = ticketTypes.flatMap((ticket) => {
     if (!ticket.id || (quantities[ticket.id] ?? 0) <= 0) {
@@ -88,6 +90,7 @@ export function TicketCheckout({
           eventId,
           buyerName: formData.get("buyerName"),
           buyerEmail: formData.get("buyerEmail"),
+          buyerPhone: formData.get("buyerPhone"),
           items: selectedTickets.map(({ ticketTypeId, quantity }) => ({
             ticketTypeId,
             quantity,
@@ -232,6 +235,20 @@ export function TicketCheckout({
           type="email"
         />
       </label>
+      <label className="checkout-field">
+        Phone number
+        <NigerianPhoneInput
+          id="ticket-buyer-phone"
+          name="buyerPhone"
+          onChange={setBuyerPhone}
+          required
+          value={buyerPhone}
+        />
+      </label>
+      <p className="ticket-note">
+        Your number is shared with the event organizer for attendee
+        coordination and check-in.
+      </p>
 
       <dl className="checkout-total">
         <div className="checkout-grand-total">

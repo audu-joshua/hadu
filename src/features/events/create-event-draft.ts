@@ -75,6 +75,20 @@ export type CreateEventDraft = {
   };
 };
 
+export function getCreateEventDraftContactEmail(value: unknown) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+
+  const contactEmail = (value as Record<string, unknown>).contactEmail;
+  if (typeof contactEmail !== "string") {
+    return null;
+  }
+
+  const email = contactEmail.trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
 function isValidDateKey(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;

@@ -1,9 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import {
+  useCallback,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { HaduWordmark } from "@/components/hadu-wordmark";
+import {
+  EVENT_DRAFT_STORAGE_PREFIX,
+  getCreateEventDraftContactEmail,
+} from "@/features/events/create-event-draft";
 import { AuthForm } from "./auth-form";
+
+const DRAFT_EMAIL_PREFILL_ERROR = "\u0000error";
 
 type AuthScreenProps = {
   initialMode: "sign-in" | "sign-up";
@@ -13,7 +23,22 @@ type AuthScreenProps = {
 export function AuthScreen({ initialMode, returnTo }: AuthScreenProps) {
   const [mode, setMode] = useState(initialMode);
   const [showModeSwitch, setShowModeSwitch] = useState(true);
+  const [email, setEmail] = useState("");
   const isSignUp = mode === "sign-up";
+  const getDraftEmailSnapshot = useCallback(
+    () => readEventDraftEmail(returnTo),
+    [returnTo],
+  );
+  const draftEmailSnapshot = useSyncExternalStore(
+    subscribeToDraftEmail,
+    getDraftEmailSnapshot,
+    () => "",
+  );
+  const draftEmailPrefillError =
+    draftEmailSnapshot === DRAFT_EMAIL_PREFILL_ERROR;
+  const formEmail =
+    email ||
+    (draftEmailPrefillError ? "" : draftEmailSnapshot);
 
   return (
     <main className="auth-shell">
@@ -57,13 +82,21 @@ export function AuthScreen({ initialMode, returnTo }: AuthScreenProps) {
               : "Sign in to manage your account and organiser access."}
           </p>
           <AuthForm
+            email={formEmail}
             key={mode}
             mode={mode}
             onAuxiliaryFlowChange={(isActive) =>
               setShowModeSwitch(!isActive)
             }
+            onEmailChange={setEmail}
             returnTo={returnTo}
           />
+          {draftEmailPrefillError && (
+            <p className="auth-notice" role="status">
+              We couldn’t prefill your email from this browser. Enter the email
+              you used in your event details to continue.
+            </p>
+          )}
         </div>
       </section>
       <aside aria-label="Discover, connect, create" className="auth-art">
@@ -74,4 +107,32 @@ export function AuthScreen({ initialMode, returnTo }: AuthScreenProps) {
       </aside>
     </main>
   );
+}
+
+function readEventDraftEmail(returnTo: string | undefined) {
+  const draftId = returnTo?.match(
+    /^\/create-event\/review\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i,
+  )?.[1];
+  if (!draftId) {
+    return "";
+  }
+
+  try {
+    const storedDraft = window.localStorage.getItem(
+      `${EVENT_DRAFT_STORAGE_PREFIX}${draftId}`,
+    );
+    if (!storedDraft) {
+      return DRAFT_EMAIL_PREFILL_ERROR;
+    }
+
+    const email = getCreateEventDraftContactEmail(JSON.parse(storedDraft));
+    return email ?? DRAFT_EMAIL_PREFILL_ERROR;
+  } catch {
+    return DRAFT_EMAIL_PREFILL_ERROR;
+  }
+}
+
+function subscribeToDraftEmail(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
 }

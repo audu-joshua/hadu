@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ButtonSpinner } from "@/components/button-spinner";
+import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
+import { NigerianPhoneInput } from "@/features/events/components/nigerian-phone-input";
 
 type OrganizerContactFormProps = {
   organizerId: string;
@@ -29,6 +31,12 @@ export function OrganizerContactForm({
       return;
     }
 
+    const normalizedPhone = normalizeNigerianPhoneNumber(phone);
+    if (!normalizedPhone) {
+      setError("Enter a valid 10-digit Nigerian phone number.");
+      return;
+    }
+
     setPending(true);
     setError(null);
     setNotice(null);
@@ -38,7 +46,7 @@ export function OrganizerContactForm({
         {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ contactPhone: phone.trim() }),
+          body: JSON.stringify({ contactPhone: normalizedPhone }),
         },
       );
       const result: unknown = await response.json();
@@ -46,8 +54,8 @@ export function OrganizerContactForm({
         throw new Error(getApiErrorMessage(result));
       }
 
-      setPhone(phone.trim());
-      setSavedPhone(phone.trim());
+      setPhone(normalizedPhone);
+      setSavedPhone(normalizedPhone);
       setIsEditing(false);
       setNotice("Phone number saved. New event forms can now prefill it.");
       router.refresh();
@@ -92,15 +100,13 @@ export function OrganizerContactForm({
         <form className="organizer-contact-edit-form" onSubmit={savePhone}>
           <label className="dashboard-profile-field">
             <span>{organizerName} phone number</span>
-            <input
-              autoComplete="tel"
-              maxLength={30}
-              onChange={(event) => {
-                setPhone(event.currentTarget.value);
+            <NigerianPhoneInput
+              id={`organizer-phone-${organizerId}`}
+              onChange={(nationalNumber) => {
+                setPhone(nationalNumber);
                 setNotice(null);
               }}
-              placeholder="+234 800 000 0000"
-              type="tel"
+              required
               value={phone}
             />
           </label>

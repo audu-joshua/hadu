@@ -1,8 +1,13 @@
 import "server-only";
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
 import { calculatePlatformFeeKobo } from "@/features/pricing/pricing-model";
 import { getDatabase, getTransactionalDatabase } from "@/server/db";
+import {
+  createTicketQrToken,
+  hashSecureToken,
+} from "@/server/payments/ticket-tokens";
 import {
   events,
   orderItems,
@@ -23,6 +28,7 @@ export type CheckoutInput = {
   eventId: string;
   buyerName: string;
   buyerEmail: string;
+  buyerPhone: string;
   items: Array<{ ticketTypeId: string; quantity: number }>;
 };
 
@@ -59,6 +65,7 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     return null;
   }
   const record = value as Record<string, unknown>;
+  const buyerPhone = normalizeNigerianPhoneNumber(record.buyerPhone);
   if (
     typeof record.eventId !== "string" ||
     !isUuid(record.eventId) ||
@@ -68,6 +75,7 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     typeof record.buyerEmail !== "string" ||
     record.buyerEmail.trim().length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.buyerEmail.trim()) ||
+    !buyerPhone ||
     !Array.isArray(record.items) ||
     record.items.length < 1 ||
     record.items.length > MAX_ORDER_LINES
@@ -103,6 +111,7 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
     eventId: record.eventId,
     buyerName: record.buyerName.trim(),
     buyerEmail: record.buyerEmail.trim().toLowerCase(),
+    buyerPhone,
     items,
   };
 }
@@ -252,11 +261,12 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
         eventId: event.id,
         buyerName: input.buyerName,
         buyerEmail: input.buyerEmail,
+        buyerPhone: input.buyerPhone,
         status: freeOrder ? "paid" : "pending",
         subtotalKobo,
         haduFeeKobo,
         totalKobo,
-        accessTokenHash: hashToken(accessToken),
+        accessTokenHash: hashSecureToken(accessToken),
         holdExpiresAt,
       })
       .returning({ id: orders.id });
@@ -302,7 +312,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
           orderItemId: item.id,
           eventId: event.id,
           ticketTypeId: item.ticketTypeId,
-          tokenHash: hashToken(createTicketQrToken(accessToken, id)),
+          tokenHash: hashSecureToken(createTicketQrToken(accessToken, id)),
           status: freeOrder ? ("valid" as const) : ("pending" as const),
         };
       }),
@@ -861,20 +871,9 @@ async function failPendingOrder(orderId: string) {
   });
 }
 
-function createTicketQrToken(accessToken: string, ticketId: string) {
-  const signature = createHmac("sha256", accessToken)
-    .update(ticketId)
-    .digest("base64url");
-  return `${ticketId}.${signature}`;
-}
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 function tokensMatch(expectedHash: string, token: string) {
   const expected = Buffer.from(expectedHash, "hex");
-  const actual = Buffer.from(hashToken(token), "hex");
+  const actual = Buffer.from(hashSecureToken(token), "hex");
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 

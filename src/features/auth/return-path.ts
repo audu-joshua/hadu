@@ -19,3 +19,7 @@ export function getCreateEventReturnPath(value: string | string[] | undefined) {
     return undefined;
   }
 }
+
+export function getAuthenticatedDestination(returnTo?: string) {
+  return returnTo ?? "/dashboard";
+}
