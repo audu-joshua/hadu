@@ -77,9 +77,13 @@ export function AuthScreen({ initialMode, returnTo }: AuthScreenProps) {
           <p className="auth-intro">
             {isSignUp
               ? returnTo
-                ? "Your event draft is ready. Create an account to save it and continue."
+                ? returnTo.startsWith("/dashboard/team/accept/")
+                  ? "Create an account with the invited email address to join the event team."
+                  : "Your event draft is ready. Create an account to save it and continue."
                 : "Create an account to save and manage your event drafts."
-              : "Sign in to manage your account and organiser access."}
+              : returnTo?.startsWith("/dashboard/team/accept/")
+                ? "Sign in with the email address that received the event team invitation."
+                : "Sign in to manage your account and organiser access."}
           </p>
           <AuthForm
             email={formEmail}
