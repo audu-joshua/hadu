@@ -9,15 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-
-export type DashboardNotification = {
-  id: string;
-  title: string;
-  detail: string | null;
-  href: string;
-  date: string | null;
-  requiresAction: boolean;
-};
+import type { DashboardNotification } from "@/features/dashboard/dashboard-notifications";
 
 export function DashboardHeader({
   notifications,
