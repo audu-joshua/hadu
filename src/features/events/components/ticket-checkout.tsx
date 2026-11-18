@@ -9,10 +9,12 @@ import type { EventTicketType } from "@/features/events/types";
 
 export function TicketCheckout({
   eventId,
+  isTestMode,
   ticketTypes,
   payoutReady,
 }: {
   eventId: string;
+  isTestMode: boolean;
   ticketTypes: EventTicketType[];
   payoutReady: boolean;
 }) {
@@ -144,9 +146,11 @@ export function TicketCheckout({
 
   return (
     <form className="ticket-checkout" onSubmit={beginCheckout}>
-      <p className="checkout-test-notice">
-        Paystack test mode — no real payment will be charged.
-      </p>
+      {isTestMode && (
+        <p className="checkout-test-notice">
+          Paystack test mode — no real payment will be charged.
+        </p>
+      )}
       {hasPaidTickets && !payoutReady && (
         <p className="checkout-payout-notice" role="status">
           Paid ticket checkout is not available yet. Contact the organizer for

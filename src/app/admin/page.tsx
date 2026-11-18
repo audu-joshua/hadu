@@ -99,7 +99,7 @@ async function AdminPageContent() {
               detail={
                 overview.unknownProviderFeeOrderCount > 0
                   ? `Excludes ${formatCount(overview.unknownProviderFeeOrderCount)} orders with unknown fees`
-                  : "5% share after Paystack costs · test mode"
+                  : "5% share after Paystack costs"
               }
               label="Net commission earned"
               tone="teal"

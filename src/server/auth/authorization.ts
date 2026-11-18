@@ -9,6 +9,7 @@ import {
 } from "@/server/db/schema";
 import { getDatabase } from "@/server/db";
 import { auth } from "@/lib/auth/server";
+import { getPaystackMode } from "@/server/payments/paystack-mode";
 
 export const INITIAL_PLATFORM_ADMIN_EMAIL = "empire4josh@gmail.com";
 
@@ -97,6 +98,7 @@ export async function getRequestUser(request: Request) {
 export async function getOrganizerMemberships(
   userId: string,
 ): Promise<OrganizerMembershipSummary[]> {
+  const paystackMode = getPaystackMode(process.env.VERCEL_ENV);
   return getDatabase()
     .select({
       organizerId: organizerMembers.organizerId,
@@ -123,7 +125,8 @@ export async function getOrganizerMemberships(
       `,
       hasPaystackSubaccount: sql<boolean>`
         CASE WHEN ${organizerMembers.role} IN ('owner', 'admin')
-        THEN ${organizers.paystackSubaccountCode} IS NOT NULL
+        THEN (${organizers.paystackSubaccountCode} IS NOT NULL
+          AND ${organizers.paystackSubaccountMode} = ${paystackMode})
         ELSE false END
       `,
       role: organizerMembers.role,

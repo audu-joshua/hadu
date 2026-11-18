@@ -50,7 +50,7 @@ export function buildDashboardNotifications(
       id: "organizer-payout-setup",
       title: "Set up your payout details",
       detail: canManageEvents
-        ? "Add and verify your bank account to receive event payouts."
+        ? "Verify your payout account in this Paystack environment to enable paid ticket checkout."
         : "Start creating an event to set up your organizer profile and add bank details for event payouts.",
       href: setupHref,
       date: null,

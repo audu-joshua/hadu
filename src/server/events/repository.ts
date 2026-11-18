@@ -18,6 +18,10 @@ import type {
   PaginatedEvents,
 } from "@/features/events/types";
 import { getDatabase } from "@/server/db";
+import {
+  getPaystackMode,
+  isPaystackSubaccountReady,
+} from "@/server/payments/paystack-mode";
 import { events, organizers, ticketTypes } from "@/server/db/schema";
 import { getEventPosterUrl } from "@/server/storage/event-posters";
 
@@ -25,6 +29,7 @@ type EventRow = {
   event: typeof events.$inferSelect;
   organizerName: string;
   paystackSubaccountCode: string | null;
+  paystackSubaccountMode: string;
 };
 
 export type EventRepository = {
@@ -47,6 +52,7 @@ export const databaseEventRepository: EventRepository = {
         event: events,
         organizerName: organizers.displayName,
         paystackSubaccountCode: organizers.paystackSubaccountCode,
+        paystackSubaccountMode: organizers.paystackSubaccountMode,
       })
       .from(events)
       .innerJoin(organizers, eq(events.organizerId, organizers.id))
@@ -77,6 +83,7 @@ export const databaseEventRepository: EventRepository = {
         event: events,
         organizerName: organizers.displayName,
         paystackSubaccountCode: organizers.paystackSubaccountCode,
+        paystackSubaccountMode: organizers.paystackSubaccountMode,
       })
       .from(events)
       .innerJoin(organizers, eq(events.organizerId, organizers.id))
@@ -98,6 +105,7 @@ export const databaseEventRepository: EventRepository = {
         event: events,
         organizerName: organizers.displayName,
         paystackSubaccountCode: organizers.paystackSubaccountCode,
+        paystackSubaccountMode: organizers.paystackSubaccountMode,
       })
       .from(events)
       .innerJoin(organizers, eq(events.organizerId, organizers.id))
@@ -233,7 +241,11 @@ function toEventRecord(
     posterImageUrl: row.event.posterImageKey
       ? getEventPosterUrl(row.event.posterImageKey)
       : null,
-    payoutReady: Boolean(row.paystackSubaccountCode),
+    payoutReady: isPaystackSubaccountReady(
+      row.paystackSubaccountCode,
+      row.paystackSubaccountMode,
+      getPaystackMode(process.env.VERCEL_ENV),
+    ),
     status: "published",
     isDemo: row.event.isDemo,
   };

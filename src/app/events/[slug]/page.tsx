@@ -14,6 +14,7 @@ import {
   formatNaira,
 } from "@/features/events/date-utils";
 import { getPublishedEventBySlug } from "@/server/events/service";
+import { getPaystackMode } from "@/server/payments/paystack-mode";
 
 const getCachedPublishedEventBySlug = cache(getPublishedEventBySlug);
 const socialImage = "/hadu-brand-assets%20(1)/5-social/og-image-1200x630.png";
@@ -277,6 +278,7 @@ export default async function EventPage({ params }: EventPageProps) {
           ) : (
             <TicketCheckout
               eventId={event.id}
+              isTestMode={getPaystackMode(process.env.VERCEL_ENV) === "test"}
               payoutReady={event.payoutReady}
               ticketTypes={event.ticketTypes}
             />

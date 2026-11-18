@@ -1,0 +1,1 @@
+ALTER TABLE "organizers" ADD COLUMN "paystack_subaccount_mode" varchar(4) DEFAULT 'test' NOT NULL;
