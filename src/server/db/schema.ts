@@ -73,6 +73,9 @@ export const organizers = pgTable(
     payoutAccountName: varchar("payout_account_name", { length: 160 }),
     payoutAccountNumber: varchar("payout_account_number", { length: 32 }),
     paystackSubaccountCode: varchar("paystack_subaccount_code", { length: 80 }),
+    paystackSubaccountMode: varchar("paystack_subaccount_mode", { length: 4 })
+      .notNull()
+      .default("test"),
     status: organizerStatusEnum("status").notNull().default("unverified"),
     reviewNote: text("review_note"),
     isDemo: boolean("is_demo").notNull().default(false),

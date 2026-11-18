@@ -103,10 +103,14 @@ same inventory and payment rules:
 - `POST /api/webhooks/paystack` receives Paystack `charge.success` events and
   verifies their signatures before settlement.
 
-Set `PAYSTACK_SECRET_KEY` to a Paystack **test** secret (`sk_test_...`) in the
-app's local/deployment environment. Live keys are intentionally rejected while
-the business account is awaiting verification. The checkout return URL is the
-web app's `/checkout/return` page; mobile deep-link handoff is not configured.
+Set `PAYSTACK_SECRET_KEY` to a Paystack **test** secret (`sk_test_...`) in local
+development and Vercel Preview deployments, and a **live** secret
+(`sk_live_...`) in Vercel Production. The app enforces this separation using
+Vercel's `VERCEL_ENV`; keep the secret server-side and never expose it to client
+code. Paystack test and live subaccounts are separate: organizers must verify
+their payout account in each environment before paid checkout is available.
+The checkout return URL is the web app's `/checkout/return` page; mobile
+deep-link handoff is not configured.
 Paid events require an admin-managed Paystack subaccount code. The buyer is
 charged the ticket face value, the configured 5% Hadu share is passed as
 `transaction_charge`, and Paystack processing fees are assigned to Hadu's
@@ -157,8 +161,8 @@ other signed-in non-admin accounts receive a not-found page. The organizer
 dashboard links platform admins to `/admin` and other organizers to the public
 site. Do not grant the role unless the signed-in email is `empire4josh@gmail.com`.
 Its pricing sheet displays the initial
-5%-per-paid-ticket model. Payment initialization and verification are currently
-restricted to Paystack test mode.
+5%-per-paid-ticket model. Paystack test keys are used in development and
+Preview; Vercel Production uses live keys.
 `/account` redirects to the dashboard.
 
 `neon.ts` enables Auth. The development branch must be provisioned with

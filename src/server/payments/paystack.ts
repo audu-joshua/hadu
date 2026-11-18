@@ -9,6 +9,11 @@ import {
   hashSecureToken,
 } from "@/server/payments/ticket-tokens";
 import {
+  getPaystackMode,
+  isPaystackSecretForMode,
+  isPaystackSubaccountReady,
+} from "@/server/payments/paystack-mode";
+import {
   events,
   orderItems,
   orders,
@@ -118,6 +123,7 @@ export function parseCheckoutInput(value: unknown): CheckoutInput | null {
 
 export async function startCheckout(input: CheckoutInput, appOrigin: string) {
   const database = getTransactionalDatabase();
+  const paystackMode = getPaystackMode(process.env.VERCEL_ENV);
   const accessToken = randomBytes(32).toString("base64url");
   const reference = `hadu_${randomUUID().replaceAll("-", "")}`;
   const now = new Date();
@@ -134,6 +140,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
         startsAt: events.startsAt,
         organizerStatus: organizers.status,
         subaccountCode: organizers.paystackSubaccountCode,
+        subaccountMode: organizers.paystackSubaccountMode,
       })
       .from(events)
       .innerJoin(organizers, eq(organizers.id, events.organizerId))
@@ -153,6 +160,14 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
         "This event is not available for ticket purchase.",
       );
     }
+
+    const subaccountCode = isPaystackSubaccountReady(
+      event.subaccountCode,
+      event.subaccountMode,
+      paystackMode,
+    )
+      ? event.subaccountCode
+      : null;
 
     const requestedIds = input.items.map(({ ticketTypeId }) => ticketTypeId);
     const ticketRows = await transaction
@@ -232,7 +247,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
       0,
     );
     const paidTicketsSelected = items.some((item) => item.ticket.priceNgn > 0);
-    if (paidTicketsSelected && !event.subaccountCode) {
+    if (paidTicketsSelected && !subaccountCode) {
       throw new PaymentError(
         409,
         "PAYOUT_NOT_CONFIGURED",
@@ -331,7 +346,7 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
       id: createdOrder.id,
       totalKobo,
       freeOrder,
-      subaccountCode: event.subaccountCode ?? "",
+      subaccountCode: subaccountCode ?? "",
       transactionChargeKobo: haduFeeKobo,
     };
   });
@@ -760,11 +775,12 @@ export async function readPaystackResponse(response: Response) {
 
 export function getPaystackSecret() {
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret || !secret.startsWith("sk_test_")) {
+  const mode = getPaystackMode(process.env.VERCEL_ENV);
+  if (!isPaystackSecretForMode(secret, mode)) {
     throw new PaymentError(
       503,
-      "TEST_PAYMENT_NOT_CONFIGURED",
-      "Paystack test mode is not configured on this server.",
+      "PAYSTACK_KEY_NOT_CONFIGURED",
+      `Paystack ${mode} mode is not configured on this server.`,
     );
   }
 

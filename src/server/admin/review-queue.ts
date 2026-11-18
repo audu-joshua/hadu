@@ -177,6 +177,7 @@ export async function getAdminOrganizerReviewQueue() {
         displayName: organizers.displayName,
         contactPhone: organizers.contactPhone,
         paystackSubaccountCode: organizers.paystackSubaccountCode,
+        paystackSubaccountMode: organizers.paystackSubaccountMode,
         createdAt: organizers.createdAt,
       })
       .from(organizers)

@@ -5,6 +5,7 @@ import {
 } from "@/server/auth/authorization";
 import { getTransactionalDatabase } from "@/server/db";
 import { adminAuditLogs, organizers } from "@/server/db/schema";
+import { getPaystackMode } from "@/server/payments/paystack-mode";
 
 type RouteContext = {
   params: Promise<{ organizerId: string }>;
@@ -59,6 +60,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         .update(organizers)
         .set({
           paystackSubaccountCode: subaccountCode || null,
+          paystackSubaccountMode: getPaystackMode(process.env.VERCEL_ENV),
           updatedAt: new Date(),
         })
         .where(eq(organizers.id, organizerId))
