@@ -4,6 +4,9 @@ import { BrowserQRCodeReader } from "@zxing/browser";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+const RESULT_DISPLAY_MS = 3000;
+const TOAST_DISPLAY_MS = 5000;
+
 type ScanFeedback = {
   tone: "success" | "warning" | "error";
   title: string;
@@ -12,22 +15,89 @@ type ScanFeedback = {
 
 export function TicketScanner({ eventId }: { eventId: string }) {
   const router = useRouter();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<{ stop: () => void } | null>(null);
   const submittingRef = useRef(false);
+  const startingCameraRef = useRef(false);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [cameraStatus, setCameraStatus] = useState<
     "idle" | "starting" | "active"
   >("idle");
   const [manualCode, setManualCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
+  const [lastScan, setLastScan] = useState<ScanFeedback | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(
     () => () => {
       controlsRef.current?.stop();
+      clearFeedbackTimer();
+      clearToastTimer();
     },
     [],
   );
+
+  function clearFeedbackTimer() {
+    if (feedbackTimerRef.current !== null) {
+      clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+  }
+
+  function clearToastTimer() {
+    if (toastTimerRef.current !== null) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+  }
+
+  function showToast(message: string) {
+    clearToastTimer();
+    setToast(message);
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, TOAST_DISPLAY_MS);
+  }
+
+  function stopCamera() {
+    controlsRef.current?.stop();
+    controlsRef.current = null;
+    setCameraStatus("idle");
+  }
+
+  function resumeScanning() {
+    clearFeedbackTimer();
+    setFeedback(null);
+    void startCamera();
+  }
+
+  function showScanOutcome(outcome: ScanFeedback) {
+    setLastScan(outcome);
+    if (!dialogRef.current?.open) {
+      return;
+    }
+
+    setFeedback(outcome);
+    if (outcome.tone === "success") {
+      clearToastTimer();
+      setToast(null);
+    } else {
+      showToast(`${outcome.title}. ${outcome.detail}`);
+    }
+
+    clearFeedbackTimer();
+    feedbackTimerRef.current = setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setFeedback(null);
+      if (dialogRef.current?.open) {
+        void startCamera();
+      }
+    }, RESULT_DISPLAY_MS);
+  }
 
   async function checkInTicket(qrToken: string) {
     const token = qrToken.trim();
@@ -36,10 +106,9 @@ export function TicketScanner({ eventId }: { eventId: string }) {
     }
 
     submittingRef.current = true;
-    controlsRef.current?.stop();
-    controlsRef.current = null;
-    setCameraStatus("idle");
+    stopCamera();
     setIsSubmitting(true);
+    clearFeedbackTimer();
     setFeedback(null);
 
     try {
@@ -87,7 +156,7 @@ export function TicketScanner({ eventId }: { eventId: string }) {
           ? new Date(data.checkedInAt)
           : null;
 
-      setFeedback({
+      showScanOutcome({
         tone: alreadyCheckedIn ? "warning" : "success",
         title: alreadyCheckedIn ? "Ticket already checked in" : "Check-in complete",
         detail: [
@@ -108,7 +177,7 @@ export function TicketScanner({ eventId }: { eventId: string }) {
         router.refresh();
       }
     } catch (error) {
-      setFeedback({
+      showScanOutcome({
         tone: "error",
         title: "Ticket not checked in",
         detail:
@@ -124,11 +193,18 @@ export function TicketScanner({ eventId }: { eventId: string }) {
 
   async function startCamera() {
     const video = videoRef.current;
-    if (!video || cameraStatus === "starting" || isSubmitting) {
+    if (
+      !video ||
+      !dialogRef.current?.open ||
+      cameraStatus === "starting" ||
+      isSubmitting ||
+      startingCameraRef.current
+    ) {
       return;
     }
 
     setFeedback(null);
+    startingCameraRef.current = true;
     setCameraStatus("starting");
     let decodedTicket = false;
 
@@ -151,133 +227,256 @@ export function TicketScanner({ eventId }: { eventId: string }) {
           void checkInTicket(value);
         },
       );
-      controlsRef.current = controls;
 
-      if (decodedTicket) {
+      if (!dialogRef.current?.open || decodedTicket) {
         controls.stop();
-        controlsRef.current = null;
-      } else {
-        setCameraStatus("active");
+        return;
       }
+      controlsRef.current = controls;
+      setCameraStatus("active");
     } catch {
-      controlsRef.current?.stop();
-      controlsRef.current = null;
+      if (dialogRef.current?.open) {
+        const cameraError = {
+          tone: "error" as const,
+          title: "Camera unavailable",
+          detail:
+            "Allow camera access, use a secure connection, or enter the ticket code manually.",
+        };
+        setFeedback(cameraError);
+        showToast(`${cameraError.title}. ${cameraError.detail}`);
+      }
       setCameraStatus("idle");
-      setFeedback({
-        tone: "error",
-        title: "Camera unavailable",
-        detail:
-          "Allow camera access, use a secure connection, or enter the ticket code manually.",
-      });
+    } finally {
+      startingCameraRef.current = false;
     }
   }
 
-  function stopCamera() {
-    controlsRef.current?.stop();
-    controlsRef.current = null;
-    setCameraStatus("idle");
+  function openScanner() {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) {
+      return;
+    }
+
+    clearToastTimer();
+    setToast(null);
+    dialog.showModal();
+    void startCamera();
+  }
+
+  function closeScanner() {
+    stopCamera();
+    clearFeedbackTimer();
+    clearToastTimer();
+    setFeedback(null);
+    setToast(null);
+    if (dialogRef.current?.open) {
+      dialogRef.current.close();
+    }
   }
 
   return (
-    <section aria-labelledby="ticket-scanner-heading" className="ticket-scanner">
-      <div className="ticket-scanner-heading">
-        <div>
-          <p className="section-kicker">Online check-in</p>
-          <h2 id="ticket-scanner-heading">Scan a ticket</h2>
-        </div>
-        <span className="ticket-scanner-network">Internet required</span>
-      </div>
-      <p className="ticket-scanner-description">
-        Scan the QR code from the attendee’s email. If the camera is unavailable,
-        paste the full ticket code below.
-      </p>
-
-      <div className="ticket-scanner-camera">
-        <video
-          aria-label="Ticket QR scanner camera"
-          autoPlay
-          muted
-          playsInline
-          ref={videoRef}
-        />
-        {cameraStatus === "idle" && (
-          <div className="ticket-scanner-camera-empty">
-            <span aria-hidden="true">⌗</span>
-            <strong>Camera is off</strong>
-            <p>Start the camera when you are ready to scan.</p>
-          </div>
-        )}
-        {cameraStatus === "starting" && (
-          <div className="ticket-scanner-camera-empty">
-            <strong>Starting camera…</strong>
-          </div>
-        )}
-        <span aria-hidden="true" className="ticket-scanner-frame" />
-      </div>
-
-      <div className="ticket-scanner-camera-actions">
-        {cameraStatus === "active" ? (
-          <button
-            className="button-secondary"
-            onClick={stopCamera}
-            type="button"
-          >
-            Stop camera
-          </button>
-        ) : (
-          <button
-            className="button-primary"
-            disabled={cameraStatus === "starting" || isSubmitting}
-            onClick={() => void startCamera()}
-            type="button"
-          >
-            {cameraStatus === "starting" ? "Starting…" : "Start camera"}
-          </button>
-        )}
-      </div>
-
-      <form
-        className="ticket-scanner-manual"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void checkInTicket(manualCode);
-        }}
+    <>
+      <button
+        aria-haspopup="dialog"
+        className="button-primary ticket-scanner-trigger"
+        onClick={openScanner}
+        type="button"
       >
-        <label htmlFor="ticket-manual-code">Or enter ticket code</label>
-        <div className="ticket-scanner-manual-row">
-          <input
-            autoComplete="off"
-            id="ticket-manual-code"
-            maxLength={512}
-            onChange={(event) => setManualCode(event.target.value)}
-            placeholder="Paste the full QR code"
-            spellCheck={false}
-            value={manualCode}
-          />
-          <button
-            className="button-secondary"
-            disabled={isSubmitting || !manualCode.trim()}
-            type="submit"
-          >
-            {isSubmitting ? "Checking…" : "Check in"}
-          </button>
-        </div>
-      </form>
+        <QrIcon />
+        Scan QR
+      </button>
 
-      {feedback && (
-        <div
-          aria-live="polite"
-          className={`ticket-scan-feedback is-${feedback.tone}`}
-          role={feedback.tone === "error" ? "alert" : "status"}
-        >
-          <strong>{feedback.title}</strong>
-          <span>{feedback.detail}</span>
-        </div>
-      )}
-    </section>
+      <dialog
+        aria-labelledby="ticket-scanner-heading"
+        className="ticket-scanner-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeScanner();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            closeScanner();
+          }
+        }}
+        onClose={() => {
+          stopCamera();
+          clearFeedbackTimer();
+          clearToastTimer();
+        }}
+        ref={dialogRef}
+      >
+        {toast && (
+          <div className="ticket-scanner-toast" role="alert">
+            <span aria-hidden="true">!</span>
+            <p>{toast}</p>
+          </div>
+        )}
+
+        <section className="ticket-scanner-sheet">
+          <header className="ticket-scanner-heading">
+            <div>
+              <p className="section-kicker">Online check-in</p>
+              <h2 id="ticket-scanner-heading">Scan attendee tickets</h2>
+            </div>
+            <div className="ticket-scanner-header-actions">
+              <span className="ticket-scanner-network">Internet required</span>
+              <button
+                aria-label="Close QR scanner"
+                className="ticket-scanner-close"
+                onClick={closeScanner}
+                type="button"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+          </header>
+
+          <p className="ticket-scanner-description">
+            Scan the QR code from the attendee’s email. If the camera is
+            unavailable, paste the full ticket code below.
+          </p>
+
+          <div className="ticket-scanner-camera">
+            <video
+              aria-label="Ticket QR scanner camera"
+              autoPlay
+              muted
+              playsInline
+              ref={videoRef}
+            />
+            {isSubmitting ? (
+              <div className="ticket-scanner-camera-empty">
+                <strong>Checking ticket…</strong>
+              </div>
+            ) : feedback ? (
+              <div
+                aria-live="assertive"
+                className={`ticket-scan-feedback is-${feedback.tone}`}
+                role={feedback.tone === "error" ? "alert" : "status"}
+              >
+                <span aria-hidden="true" className="ticket-scan-feedback-mark">
+                  {feedback.tone === "success" ? "✓" : "×"}
+                </span>
+                <strong>{feedback.title}</strong>
+                <span>{feedback.detail}</span>
+                <button
+                  className="button-secondary"
+                  onClick={resumeScanning}
+                  type="button"
+                >
+                  {feedback.tone === "success" ? "Again" : "Retry"}
+                </button>
+              </div>
+            ) : cameraStatus !== "active" ? (
+              <div className="ticket-scanner-camera-empty">
+                <span aria-hidden="true">⌗</span>
+                <strong>
+                  {cameraStatus === "starting"
+                    ? "Starting camera…"
+                    : "Camera is off"}
+                </strong>
+                {cameraStatus === "idle" && (
+                  <button
+                    className="button-secondary"
+                    onClick={() => void startCamera()}
+                    type="button"
+                  >
+                    Start camera
+                  </button>
+                )}
+              </div>
+            ) : null}
+            <span aria-hidden="true" className="ticket-scanner-frame" />
+          </div>
+
+          {lastScan && (
+            <div
+              aria-live="polite"
+              className={`ticket-scan-last-result is-${lastScan.tone}`}
+              role="status"
+            >
+              <span aria-hidden="true">
+                {lastScan.tone === "success"
+                  ? "✓"
+                  : lastScan.tone === "warning"
+                    ? "!"
+                    : "×"}
+              </span>
+              <p>
+                <strong>
+                  Last scan:{" "}
+                  {lastScan.tone === "success"
+                    ? "Passed"
+                    : lastScan.tone === "warning"
+                      ? "Already used"
+                      : "Failed"}
+                </strong>
+                <span>{lastScan.detail}</span>
+              </p>
+            </div>
+          )}
+
+          <div className="ticket-scanner-camera-actions">
+            {cameraStatus === "active" && (
+              <button
+                className="button-secondary"
+                onClick={stopCamera}
+                type="button"
+              >
+                Stop camera
+              </button>
+            )}
+          </div>
+
+          <form
+            className="ticket-scanner-manual"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void checkInTicket(manualCode);
+            }}
+          >
+            <label htmlFor="ticket-manual-code">Or enter ticket code</label>
+            <div className="ticket-scanner-manual-row">
+              <input
+                autoComplete="off"
+                id="ticket-manual-code"
+                maxLength={512}
+                onChange={(event) => setManualCode(event.target.value)}
+                placeholder="Paste the full QR code"
+                spellCheck={false}
+                value={manualCode}
+              />
+              <button
+                className="button-secondary"
+                disabled={isSubmitting || !manualCode.trim()}
+                type="submit"
+              >
+                {isSubmitting ? "Checking…" : "Check in"}
+              </button>
+            </div>
+          </form>
+        </section>
+      </dialog>
+    </>
   );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function QrIcon() {
+  return (
+    <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+      <path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM16 12h1v5h-5v-1" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
+      <path d="m5 5 10 10M15 5 5 15" />
+    </svg>
+  );
 }

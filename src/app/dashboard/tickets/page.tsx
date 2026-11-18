@@ -106,6 +106,11 @@ async function TicketsContent({ searchParams }: TicketPageProps) {
               <h1>Tickets & check-in</h1>
               <p>Find attendee tickets and check guests in at the door.</p>
             </div>
+            {selectedEvent && (
+              <div className="dashboard-heading-actions">
+                <TicketScanner eventId={selectedEvent.id} />
+              </div>
+            )}
           </header>
 
           {ticketEvents.length > 0 ? (
@@ -157,8 +162,6 @@ async function TicketsContent({ searchParams }: TicketPageProps) {
                   </section>
 
                   <div className="ticket-workspace-grid">
-                    <TicketScanner eventId={ticketData.event.id} />
-
                     <section
                       aria-labelledby="ticket-list-heading"
                       className="ticket-list-card"
