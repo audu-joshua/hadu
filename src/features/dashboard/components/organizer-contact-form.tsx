@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ButtonSpinner } from "@/components/button-spinner";
 
@@ -14,6 +15,7 @@ export function OrganizerContactForm({
   organizerName,
   initialPhone,
 }: OrganizerContactFormProps) {
+  const router = useRouter();
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [savedPhone, setSavedPhone] = useState(initialPhone ?? "");
   const [isEditing, setIsEditing] = useState(!initialPhone?.trim());
@@ -48,6 +50,7 @@ export function OrganizerContactForm({
       setSavedPhone(phone.trim());
       setIsEditing(false);
       setNotice("Phone number saved. New event forms can now prefill it.");
+      router.refresh();
     } catch (caught) {
       setError(
         caught instanceof Error

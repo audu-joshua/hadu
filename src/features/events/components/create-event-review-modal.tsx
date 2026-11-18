@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { CreateEventReview } from "./create-event-review";
 import {
   EventCreatorDialog,
@@ -7,8 +8,10 @@ import {
 } from "./event-creator-dialog";
 
 export function CreateEventReviewModal({ draftId }: { draftId: string }) {
+  const { bfcacheId } = useRouter();
+
   return (
-    <EventCreatorDialog ariaLabel="Preview your event">
+    <EventCreatorDialog ariaLabel="Preview your event" key={bfcacheId}>
       <CreateEventReviewWithClose draftId={draftId} />
     </EventCreatorDialog>
   );

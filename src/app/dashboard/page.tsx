@@ -68,10 +68,51 @@ async function DashboardContent({
     getOrganizerDashboardData(user.id),
     isPlatformAdmin(user.id),
   ]);
-  const canManageEvents = dashboard.memberships.some(
+  const managedMemberships = dashboard.memberships.filter(
     ({ role }) => role === "owner" || role === "admin",
   );
+  const canManageEvents = managedMemberships.length > 0;
+  const setupHref = canManageEvents
+    ? "#organizer-profile-section"
+    : "/create-event";
+  const setupNotifications: DashboardNotification[] = [];
+
+  if (
+    !canManageEvents ||
+    managedMemberships.some(({ organizerContactPhone }) =>
+      !organizerContactPhone?.trim(),
+    )
+  ) {
+    setupNotifications.push({
+      id: "organizer-phone-setup",
+      title: "Set up your phone number",
+      detail: canManageEvents
+        ? "Add a contact number to prefill it on your event details."
+        : "Start creating an event to set up your organizer profile and add its phone number.",
+      href: setupHref,
+      date: null,
+      requiresAction: true,
+    });
+  }
+
+  if (
+    !canManageEvents ||
+    managedMemberships.some(({ hasPaystackSubaccount }) => !hasPaystackSubaccount)
+  ) {
+    setupNotifications.push({
+      id: "organizer-payout-setup",
+      title: "Set up your payout details",
+      detail: canManageEvents
+        ? "Add and verify your bank account to receive event payouts."
+        : "Start creating an event to set up your organizer profile and add bank details for event payouts.",
+      href: setupHref,
+      date: null,
+      requiresAction: true,
+    });
+  }
+
   const notifications: DashboardNotification[] = [
+    ...setupNotifications,
     ...dashboard.memberships.flatMap((membership) =>
       ["pending_review", "changes_requested", "rejected"].includes(
         membership.organizerStatus,
@@ -87,6 +128,7 @@ async function DashboardContent({
             detail: membership.organizerReviewNote,
             href: "#organizer-profile-section",
             date: null,
+            requiresAction: membership.organizerStatus !== "pending_review",
           }]
         : [],
     ),
@@ -106,6 +148,7 @@ async function DashboardContent({
                 ? `/dashboard/events/${encodeURIComponent(event.id)}/edit`
                 : "#events",
             date: event.updatedAt.toISOString(),
+            requiresAction: event.status !== "pending_review",
           }]
         : [],
     ),
@@ -133,12 +176,15 @@ async function DashboardContent({
 
   return (
     <div className="organizer-dashboard-layout">
-      <DashboardNavigation userName={user.name || "Organizer"} />
+      <DashboardNavigation
+        platformAdmin={platformAdmin}
+        userName={user.name || "Organizer"}
+      />
       <main className="organizer-dashboard-main">
         <div className="dashboard-content">
           <DashboardHeader
             notifications={notifications}
-            platformAdmin={platformAdmin}
+            userId={user.id}
           />
           <header className="dashboard-heading">
             <div>

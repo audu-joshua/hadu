@@ -89,6 +89,8 @@ export function CreateEventForm({
 }: CreateEventFormProps) {
   const router = useRouter();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const closeRequestedRef = useRef(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [today] = useState(() => getYolaDateKey(new Date()));
   const [details, setDetails] = useState<EventDetails>(() =>
@@ -266,10 +268,17 @@ export function CreateEventForm({
     };
   }, [draftId, initialDraft]);
 
+  function changeStep(nextStep: 1 | 2 | 3) {
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
+    setStep(nextStep);
+  }
+
   function handleDetailsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
-    setStep(2);
+    changeStep(2);
   }
 
   function validateSchedule() {
@@ -306,12 +315,13 @@ export function CreateEventForm({
     if (!validateSchedule()) {
       return;
     }
-    setStep(3);
+    changeStep(3);
   }
 
   async function handleTicketSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    closeRequestedRef.current = false;
     const validatedTickets = validateTicketOptions(ticketOptions);
     if (!validatedTickets) {
       setErrorMessage(
@@ -362,12 +372,20 @@ export function CreateEventForm({
       } else if (posterFile) {
         await saveEventPosterDraft(newDraftId, posterFile);
       }
+      if (closeRequestedRef.current) {
+        return;
+      }
+
       window.localStorage.setItem(
         `${EVENT_DRAFT_STORAGE_PREFIX}${newDraftId}`,
         JSON.stringify(draft),
       );
       const reviewHref = `/create-event/review/${newDraftId}`;
-      router.push(reviewHref);
+      if (onClose) {
+        router.replace(reviewHref);
+      } else {
+        router.push(reviewHref);
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -430,15 +448,20 @@ export function CreateEventForm({
     setRemoveExistingPoster(Boolean(initialDraft?.savedEvent?.posterImageUrl));
   }
 
+  function closeEventCreator() {
+    closeRequestedRef.current = true;
+    onClose?.();
+  }
+
   return (
     <div className="event-creator">
       <EventCreatorChrome
         closeHref={onClose ? undefined : closeHref ?? "/"}
         closeLabel="Close event creator"
-        onClose={onClose}
+        onClose={onClose ? closeEventCreator : undefined}
         step={step}
       />
-      <div className="event-creator-content">
+      <div className="event-creator-content" ref={contentRef}>
         {step === 1 ? (
           <section
             className="event-creator-step event-creator-step-details"
@@ -683,7 +706,7 @@ export function CreateEventForm({
                   className="button-secondary"
                   onClick={() => {
                     setErrorMessage(null);
-                    setStep(1);
+                    changeStep(1);
                   }}
                   type="button"
                 >
@@ -910,7 +933,7 @@ export function CreateEventForm({
                   className="button-secondary"
                   onClick={() => {
                     setErrorMessage(null);
-                    setStep(2);
+                    changeStep(2);
                   }}
                   type="button"
                 >
