@@ -8792,12 +8792,6 @@ button {
   gap: 14px;
 }
 
-.ticket-scanner {
-  width: 100%;
-  max-width: 480px;
-}
-
-.ticket-scanner,
 .ticket-list-card {
   min-width: 0;
   padding: 19px;
@@ -8805,6 +8799,56 @@ button {
   border-radius: 16px;
   background: var(--white);
   box-shadow: 0 4px 18px rgb(14 42 71 / 3%);
+}
+
+.ticket-scanner-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.ticket-scanner-trigger svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.ticket-scanner-dialog {
+  position: fixed;
+  width: min(620px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+}
+
+.ticket-scanner-dialog::backdrop {
+  background: rgb(5 22 32 / 72%);
+  backdrop-filter: blur(3px);
+}
+
+.ticket-scanner-sheet {
+  position: relative;
+  display: grid;
+  gap: 15px;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  padding: 23px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 24px 80px rgb(2 19 29 / 30%);
+  animation: ticket-scanner-enter 180ms ease-out;
 }
 
 .ticket-scanner-heading,
@@ -8817,7 +8861,7 @@ button {
 
 .ticket-scanner-heading .section-kicker,
 .ticket-list-heading .section-kicker {
-  margin-bottom: 6px;
+  margin: 0 0 6px;
 }
 
 .ticket-scanner-heading h2,
@@ -8837,17 +8881,46 @@ button {
   font-weight: 700;
 }
 
+.ticket-scanner-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ticket-scanner-close {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--white);
+  cursor: pointer;
+}
+
+.ticket-scanner-close svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
 .ticket-scanner-description {
-  margin: 10px 0 14px;
+  margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
 .ticket-scanner-camera {
   position: relative;
   display: grid;
-  min-height: 205px;
+  min-height: 220px;
+  height: clamp(240px, 42vh, 360px);
   overflow: hidden;
   place-items: center;
   border-radius: 12px;
@@ -8857,6 +8930,7 @@ button {
 
 .ticket-scanner-camera video {
   position: absolute;
+  z-index: 0;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -8892,9 +8966,14 @@ button {
   line-height: 1.5;
 }
 
+.ticket-scanner-camera-empty .button-secondary {
+  min-height: 38px;
+  margin-top: 5px;
+}
+
 .ticket-scanner-frame {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset: 50% auto auto 50%;
   width: min(52%, 165px);
   aspect-ratio: 1;
@@ -8908,22 +8987,27 @@ button {
 .ticket-scanner-camera-actions {
   display: flex;
   justify-content: center;
-  margin-top: 11px;
+  min-height: 0;
+  margin-top: -7px;
 }
 
 .ticket-scanner-camera-actions button {
   min-height: 40px;
 }
 
+.ticket-scanner-camera-actions:empty {
+  display: none;
+}
+
 .ticket-scanner-manual {
   display: grid;
   gap: 7px;
-  margin-top: 17px;
+  margin-top: 0;
 }
 
 .ticket-scanner-manual > label {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 
@@ -8943,7 +9027,7 @@ button {
   color: var(--ink);
   background: var(--white);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ticket-scanner-manual-row input:focus {
@@ -8955,40 +9039,171 @@ button {
   flex: 0 0 auto;
   min-height: 42px;
   padding: 0 13px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ticket-scan-feedback {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
   display: grid;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 11px 12px;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px;
+  color: white;
+  background: rgb(8 24 31 / 94%);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ticket-scan-feedback > span:not(.ticket-scan-feedback-mark) {
+  overflow-wrap: anywhere;
+}
+
+.ticket-scan-feedback-mark {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 38px;
+  font-weight: 750;
+  line-height: 1;
+  animation: ticket-scan-pop 220ms ease-out;
+}
+
+.ticket-scan-feedback strong {
+  font-size: 17px;
+}
+
+.ticket-scan-feedback .button-secondary {
+  min-height: 38px;
+  margin-top: 4px;
+}
+
+.ticket-scan-feedback.is-success {
+  color: #b7f2ce;
+}
+
+.ticket-scan-feedback.is-warning {
+  color: #ffe3a3;
+}
+
+.ticket-scan-feedback.is-error {
+  color: #ffb7b7;
+}
+
+.ticket-scan-last-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: 10px;
   font-size: 11px;
   line-height: 1.5;
 }
 
-.ticket-scan-feedback span {
+.ticket-scan-last-result > span {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.ticket-scan-last-result p {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ticket-scan-last-result p span {
   overflow-wrap: anywhere;
 }
 
-.ticket-scan-feedback.is-success {
+.ticket-scan-last-result.is-success {
   border-color: #bfe3d0;
   color: #1c6843;
   background: #eff9f3;
 }
 
-.ticket-scan-feedback.is-warning {
+.ticket-scan-last-result.is-warning {
   border-color: #f0d7a6;
   color: #7a5411;
   background: #fff8e8;
 }
 
-.ticket-scan-feedback.is-error {
+.ticket-scan-last-result.is-error {
   border-color: #efc7c7;
   color: #933d3d;
   background: #fff3f3;
+}
+
+.ticket-scanner-toast {
+  position: fixed;
+  z-index: 5;
+  top: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(390px, calc(100vw - 36px));
+  padding: 13px 15px;
+  border: 1px solid #efc7c7;
+  border-radius: 12px;
+  color: #7e2828;
+  background: #fff3f3;
+  box-shadow: 0 10px 30px rgb(35 12 12 / 18%);
+  font-size: 12px;
+  line-height: 1.45;
+  animation: ticket-scanner-enter 180ms ease-out;
+}
+
+.ticket-scanner-toast > span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: #a53d3d;
+  font-weight: 750;
+}
+
+.ticket-scanner-toast p {
+  margin: 0;
+}
+
+@keyframes ticket-scanner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ticket-scan-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .ticket-list-heading {
@@ -9215,12 +9430,6 @@ button {
   font-weight: 650;
 }
 
-@media (max-width: 1120px) {
-  .ticket-scanner {
-    max-width: 480px;
-  }
-}
-
 @media (max-width: 760px) {
   .ticket-filter-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9272,9 +9481,13 @@ button {
     font-size: 18px;
   }
 
-  .ticket-scanner,
   .ticket-list-card {
     padding: 15px;
+  }
+
+  .ticket-scanner-sheet {
+    gap: 13px;
+    padding: 18px;
   }
 }
 
@@ -9296,12 +9509,31 @@ button {
     font-size: 16px;
   }
 
+  .ticket-scanner-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .ticket-scanner-sheet {
+    max-height: calc(100dvh - 16px);
+    padding: 15px;
+  }
+
   .ticket-scanner-heading {
     align-items: flex-start;
   }
 
+  .ticket-scanner-header-actions {
+    gap: 7px;
+  }
+
   .ticket-scanner-network {
+    padding: 6px 7px;
     font-size: 8px;
+  }
+
+  .ticket-scanner-camera {
+    height: clamp(205px, 34vh, 280px);
   }
 
   .ticket-scanner-manual-row {
@@ -9315,6 +9547,12 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .button-spinner {
+    animation: none;
+  }
+
+  .ticket-scanner-sheet,
+  .ticket-scanner-toast,
+  .ticket-scan-feedback-mark {
     animation: none;
   }
 }
