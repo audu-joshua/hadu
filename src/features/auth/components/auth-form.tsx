@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { ButtonSpinner } from "@/components/button-spinner";
+import { getAuthenticatedDestination } from "@/features/auth/return-path";
 import { authClient } from "@/lib/auth/client";
 
 type AuthFormProps = {
+  email: string;
   mode: "sign-in" | "sign-up";
   onAuxiliaryFlowChange: (isActive: boolean) => void;
+  onEmailChange: (email: string) => void;
   returnTo?: string;
 };
 
@@ -20,8 +23,10 @@ type AuthStep =
   | "reset-password";
 
 export function AuthForm({
+  email,
   mode,
   onAuxiliaryFlowChange,
+  onEmailChange,
   returnTo,
 }: AuthFormProps) {
   const router = useRouter();
@@ -31,7 +36,6 @@ export function AuthForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [email, setEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [otpDigits, setOtpDigits] = useState<string[]>(() =>
     Array.from({ length: 6 }, () => ""),
@@ -186,10 +190,7 @@ export function AuthForm({
   }
 
   function navigateAfterAuthentication() {
-    const destination = returnTo
-      ? `/dashboard?continueTo=${encodeURIComponent(returnTo)}`
-      : "/dashboard";
-    router.replace(destination);
+    router.replace(getAuthenticatedDestination(returnTo));
     router.refresh();
   }
 
@@ -213,7 +214,7 @@ export function AuthForm({
       return;
     }
 
-    setEmail(nextEmail);
+    onEmailChange(nextEmail);
     startTransition(async () => {
       try {
         if (isSignUp) {
@@ -371,7 +372,7 @@ export function AuthForm({
       return;
     }
 
-    setEmail(nextEmail);
+    onEmailChange(nextEmail);
     startTransition(async () => {
       try {
         const result = await authClient.forgetPassword.emailOtp({
@@ -502,7 +503,7 @@ export function AuthForm({
             name="email"
             onBlur={(event) => setFieldError("email", event.currentTarget.value)}
             onChange={(event) => {
-              setEmail(event.currentTarget.value);
+              onEmailChange(event.currentTarget.value);
               updateFieldError("email", event.currentTarget.value);
             }}
             required
@@ -603,7 +604,7 @@ export function AuthForm({
           name="email"
           onBlur={(event) => setFieldError("email", event.currentTarget.value)}
           onChange={(event) => {
-            setEmail(event.currentTarget.value);
+            onEmailChange(event.currentTarget.value);
             updateFieldError("email", event.currentTarget.value);
           }}
           required
