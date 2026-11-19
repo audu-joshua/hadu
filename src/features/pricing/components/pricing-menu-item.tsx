@@ -160,12 +160,6 @@ export function PricingMenuItem({
             </div>
           </div>
 
-          <p className="pricing-disclosure">
-            Online checkout isn’t live yet. We’ll show the final fee breakdown
-            and let you decide who covers the fee before paid tickets go on
-            sale.
-          </p>
-
           <div className="pricing-sheet-actions">
             <Link
               className="button-primary pricing-create-button"
