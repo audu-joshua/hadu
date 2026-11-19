@@ -28,7 +28,7 @@ export async function getOrganizerEarnings(
       events: [],
       selectedEventId: null,
       period,
-      summary: { salesKobo: 0, haduFeesKobo: 0, proceedsKobo: 0, payments: 0 },
+      summary: { salesKobo: 0, proceedsKobo: 0, payments: 0 },
       transactions: [],
     };
   }
@@ -58,7 +58,6 @@ export async function getOrganizerEarnings(
   const [summary] = await database
     .select({
       salesKobo: sql<number>`COALESCE(SUM(${orders.subtotalKobo}), 0)::float8`,
-      haduFeesKobo: sql<number>`COALESCE(SUM(${orders.haduFeeKobo}), 0)::float8`,
       proceedsKobo: sql<number>`COALESCE(SUM(${orders.subtotalKobo} - ${orders.haduFeeKobo}), 0)::float8`,
       payments: sql<number>`COUNT(*)::int`,
     })
@@ -75,7 +74,6 @@ export async function getOrganizerEarnings(
       eventId: events.id,
       eventTitle: events.title,
       salesKobo: orders.subtotalKobo,
-      haduFeesKobo: orders.haduFeeKobo,
       proceedsKobo: sql<number>`${orders.subtotalKobo} - ${orders.haduFeeKobo}`,
     })
     .from(payments)
@@ -89,7 +87,7 @@ export async function getOrganizerEarnings(
     events: eventRows,
     selectedEventId,
     period,
-    summary: summary ?? { salesKobo: 0, haduFeesKobo: 0, proceedsKobo: 0, payments: 0 },
+    summary: summary ?? { salesKobo: 0, proceedsKobo: 0, payments: 0 },
     transactions,
   };
 }

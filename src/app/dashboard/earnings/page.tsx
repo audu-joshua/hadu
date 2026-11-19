@@ -8,6 +8,7 @@ import { DashboardNavigation } from "@/features/dashboard/components/dashboard-n
 import { buildDashboardNotifications } from "@/features/dashboard/dashboard-notifications";
 import { getCurrentUser, isPlatformAdmin } from "@/server/auth/authorization";
 import { getOrganizerDashboardData } from "@/server/events/organizer-dashboard";
+import { PLATFORM_FEE_PERCENT } from "@/features/pricing/pricing-model";
 import {
   getOrganizerEarnings,
   parseEarningsPeriod,
@@ -84,9 +85,21 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
           </form>
 
           <section aria-label="Earnings summary" className={styles.summary}>
-            <EarningsStat label="Ticket sales" value={formatNaira(earnings.summary.salesKobo)} />
-            <EarningsStat label="Hadu platform fees" value={formatNaira(earnings.summary.haduFeesKobo)} />
-            <EarningsStat label="Estimated proceeds" value={formatNaira(earnings.summary.proceedsKobo)} featured />
+            <EarningsStat
+              label="Ticket sales"
+              value={formatNaira(earnings.summary.salesKobo)}
+              className={styles.sales}
+            />
+            <EarningsStat
+              label="Hadu platform fee"
+              value={`-${PLATFORM_FEE_PERCENT}%`}
+              className={styles.feeRate}
+            />
+            <EarningsStat
+              label="Estimated proceeds"
+              value={formatNaira(earnings.summary.proceedsKobo)}
+              className={styles.featured}
+            />
           </section>
 
           <aside className={styles.payoutNote}>
@@ -99,12 +112,13 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
             <div>
               <strong>How payouts work</strong>
               <p>
-                Proceeds are calculated as ticket sales minus Hadu platform
-                fees. Paystack handles settlement to your connected bank
-                account; settlement confirmations are not currently shown here.
+                Hadu applies a {PLATFORM_FEE_PERCENT}% platform fee to paid
+                ticket sales. Paystack handles settlement to your connected
+                bank account; settlement confirmations are not currently shown
+                here.
               </p>
             </div>
-            <Link href="/dashboard#organizer-profile-section">Payout settings</Link>
+            <Link href="/dashboard/profile#organizer-profile-section">Payout settings</Link>
           </aside>
 
           <section aria-labelledby="earnings-transactions-heading" className={styles.transactions}>
@@ -124,7 +138,7 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
                       <th scope="col">Event</th>
                       <th scope="col">Reference</th>
                       <th scope="col">Ticket sales</th>
-                      <th scope="col">Hadu fee</th>
+                      <th scope="col">Platform fee</th>
                       <th scope="col">Est. proceeds</th>
                     </tr>
                   </thead>
@@ -135,7 +149,7 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
                         <td>{transaction.eventTitle}</td>
                         <td><span className={styles.reference}>{transaction.reference}</span></td>
                         <td>{formatNaira(transaction.salesKobo)}</td>
-                        <td>{formatNaira(transaction.haduFeesKobo)}</td>
+                        <td>-{PLATFORM_FEE_PERCENT}%</td>
                         <td><strong>{formatNaira(transaction.proceedsKobo)}</strong></td>
                       </tr>
                     ))}
@@ -162,16 +176,16 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
 }
 
 function EarningsStat({
-  featured = false,
+  className,
   label,
   value,
 }: {
-  featured?: boolean;
+  className?: string;
   label: string;
   value: string;
 }) {
   return (
-    <article className={`${styles.stat}${featured ? ` ${styles.featured}` : ""}`}>
+    <article className={`${styles.stat}${className ? ` ${className}` : ""}`}>
       <span>{label}</span>
       <strong>{value}</strong>
     </article>

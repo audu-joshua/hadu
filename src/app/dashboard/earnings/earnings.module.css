@@ -98,7 +98,26 @@
   letter-spacing: -0.8px;
 }
 
+.sales {
+  border-top: 3px solid var(--navy);
+  background: linear-gradient(135deg, #fff, #f4f7fb);
+}
+
+.sales strong {
+  color: var(--navy);
+}
+
+.feeRate {
+  border-top: 3px solid var(--gold);
+  background: linear-gradient(135deg, #fff, #fff9eb);
+}
+
+.feeRate strong {
+  color: #8a5b00;
+}
+
 .featured {
+  border-top: 3px solid var(--teal);
   border-color: rgb(15 107 107 / 22%);
   background: linear-gradient(135deg, #fff, #f0f8f7);
 }
@@ -114,9 +133,9 @@
   gap: 14px;
   margin-bottom: 28px;
   padding: 17px 19px;
-  border: 1px solid #d5e7e5;
+  border: 1px solid #d9e2ec;
   border-radius: 14px;
-  background: #f5faf9;
+  background: #f5f8fc;
 }
 
 .payoutIcon {
@@ -125,8 +144,8 @@
   height: 42px;
   place-items: center;
   border-radius: 12px;
-  color: var(--teal);
-  background: var(--green-light);
+  color: var(--navy);
+  background: #fff1d2;
 }
 
 .payoutIcon svg {
