@@ -188,13 +188,17 @@ export async function sendTeamInvitationEmail(input: {
   expiresAt: Date;
   invitationToken: string;
   invitedByName: string;
+  appUrl?: string;
 }) {
   const expires = new Intl.DateTimeFormat("en-NG", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Africa/Lagos",
   }).format(input.expiresAt);
-  const acceptUrl = `${getPublicAppUrl()}/dashboard/team/accept/${encodeURIComponent(input.invitationToken)}`;
+  const acceptUrl = new URL(
+    `/dashboard/team/accept/${encodeURIComponent(input.invitationToken)}`,
+    `${input.appUrl ?? getPublicAppUrl()}/`,
+  ).toString();
   const content = `<p style="color:#4d6478;line-height:1.7;">${escapeEmailHtml(input.invitedByName)} invited you to help check guests into <strong>${escapeEmailHtml(input.event)}</strong>.</p>
     <p style="color:#4d6478;line-height:1.7;">This link grants check-in access for this event only. It expires ${escapeEmailHtml(expires)}.</p>
     <p style="margin:24px 0;"><a href="${escapeEmailHtml(acceptUrl)}" style="display:inline-block;padding:13px 20px;border-radius:999px;background:#0f6b6b;color:#fff;font-weight:700;">Accept invitation</a></p>

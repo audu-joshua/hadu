@@ -10,15 +10,13 @@ export default async function TeamInviteAcceptPage({
 }) {
   await cookies();
   const { token } = await params;
-  let result;
-  try {
-    result = await acceptTeamInvitation(token);
-    await createTeamSession({
-      eventId: result.eventId,
-      memberId: result.memberId,
-    }, result.expiresAt);
-  } catch {
+  const result = await acceptTeamInvitation(token);
+  if (!result) {
     redirect("/team/invitation-invalid");
   }
+  await createTeamSession({
+    eventId: result.eventId,
+    memberId: result.memberId,
+  }, result.expiresAt);
   redirect(`/team/check-in/${encodeURIComponent(result.eventId)}`);
 }

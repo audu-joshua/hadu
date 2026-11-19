@@ -214,7 +214,7 @@ export async function acceptTeamInvitation(token: string) {
       !["pending", "accepted"].includes(invitation.status) ||
       invitation.expiresAt <= new Date()
     ) {
-      throw new Error("This invitation is invalid or has expired.");
+      return null;
     }
     if (invitation.status === "accepted" && invitation.acceptedUserId?.startsWith("invite:")) {
       const memberId = invitation.acceptedUserId.slice("invite:".length);
@@ -226,7 +226,7 @@ export async function acceptTeamInvitation(token: string) {
           eq(eventTeamMembers.status, "active"),
         ))
         .limit(1);
-      if (!member) throw new Error("This team invitation has been disabled.");
+      if (!member) return null;
       return {
         eventId: invitation.eventId,
         memberId: member.id,
