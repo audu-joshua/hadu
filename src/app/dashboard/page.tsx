@@ -4,11 +4,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppLoader } from "@/components/app-loader";
+import styles from "./dashboard.module.css";
 import { DashboardHeader } from "@/features/dashboard/components/dashboard-header";
 import { DashboardNavigation } from "@/features/dashboard/components/dashboard-navigation";
 import { buildDashboardNotifications } from "@/features/dashboard/dashboard-notifications";
-import { OrganizerContactForm } from "@/features/dashboard/components/organizer-contact-form";
-import { OrganizerPayoutForm } from "@/features/dashboard/components/organizer-payout-form";
 import { SubmitEventAction } from "@/features/dashboard/components/submit-event-action";
 import { getCreateEventReturnPath } from "@/features/auth/return-path";
 import { formatEventDate, formatEventTime } from "@/features/events/date-utils";
@@ -20,6 +19,7 @@ import {
   getOrganizerDashboardData,
   type OrganizerDashboardEvent,
 } from "@/server/events/organizer-dashboard";
+import { getOrganizerPerformance } from "@/server/events/organizer-performance";
 
 export const metadata: Metadata = {
   title: "Organizer dashboard",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 type OrganizerDashboardPageProps = {
-  searchParams: Promise<{ continueTo?: string | string[] }>;
+  searchParams: Promise<{ continueTo?: string | string[]; eventId?: string | string[] }>;
 };
 
 export default function OrganizerDashboardPage({
@@ -53,7 +53,7 @@ async function DashboardContent({
   searchParams,
 }: OrganizerDashboardPageProps) {
   await connection();
-  const [{ continueTo: requestedContinueTo }, user] = await Promise.all([
+  const [{ continueTo: requestedContinueTo, eventId: requestedEventId }, user] = await Promise.all([
     searchParams,
     getCurrentUser(),
   ]);
@@ -62,9 +62,13 @@ async function DashboardContent({
   }
 
   const continueTo = getCreateEventReturnPath(requestedContinueTo);
-  const [dashboard, platformAdmin] = await Promise.all([
+  const [dashboard, platformAdmin, performance] = await Promise.all([
     getOrganizerDashboardData(user.id),
     isPlatformAdmin(user.id),
+    getOrganizerPerformance(
+      user.id,
+      Array.isArray(requestedEventId) ? requestedEventId[0] : requestedEventId,
+    ),
   ]);
   const canManageEvents = dashboard.memberships.some(
     ({ role }) => role === "owner" || role === "admin",
@@ -125,7 +129,10 @@ async function DashboardContent({
 
           {canManageEvents ? (
             <>
-              <section aria-label="Event overview" className="dashboard-stats">
+              <section
+                aria-label="Event overview"
+                className={`dashboard-stats ${styles.stats}`}
+              >
                 <DashboardStat label="Your events" value={counts.total} />
                 <DashboardStat label="Upcoming" value={counts.upcoming} />
                 <DashboardStat label="In review" value={counts.inReview} />
@@ -133,51 +140,8 @@ async function DashboardContent({
               </section>
 
               <section
-                aria-labelledby="dashboard-contact-heading"
-                className="dashboard-profile-section"
-                id="organizer-profile-section"
-              >
-                <div className="dashboard-section-heading">
-                  <div>
-                    <p className="section-kicker">Organizer profile</p>
-                    <h2 id="dashboard-contact-heading">Contact & payout details</h2>
-                  </div>
-                  <span>Updates are verified before payout changes</span>
-                </div>
-                <p className="dashboard-profile-description">
-                  Save a phone number for your organizer profile. We’ll prefill
-                  it when you create an event, and you can change it for
-                  individual events.
-                </p>
-                <div className="dashboard-profile-grid">
-                  {dashboard.memberships
-                    .filter(
-                      ({ role }) => role === "owner" || role === "admin",
-                    )
-                    .map((membership) => (
-                      <div className="dashboard-organizer-settings" key={membership.organizerId}>
-                        <OrganizerContactForm
-                          initialPhone={membership.organizerContactPhone}
-                          organizerId={membership.organizerId}
-                          organizerName={membership.organizerName}
-                        />
-                        <OrganizerPayoutForm
-                          hasPaystackSubaccount={membership.hasPaystackSubaccount}
-                          initialAccountLastFour={membership.payoutAccountNumberLastFour}
-                          initialAccountName={membership.payoutAccountName}
-                          initialBankCode={membership.payoutBankCode}
-                          initialBankName={membership.payoutBankName}
-                          organizerId={membership.organizerId}
-                          organizerName={membership.organizerName}
-                        />
-                      </div>
-                    ))}
-                </div>
-              </section>
-
-              <section
                 aria-label="Organizer insights"
-                className="dashboard-insights"
+                className={`dashboard-insights ${styles.insights}`}
               >
                 <article className="dashboard-insight-card dashboard-sales-card">
                   <div className="dashboard-insight-heading">
@@ -185,20 +149,36 @@ async function DashboardContent({
                       <p className="section-kicker">Performance</p>
                       <h2>Ticket sales analytics</h2>
                     </div>
-                    <span className="dashboard-insight-tag">
-                      {ticketTypeCount} ticket types
-                    </span>
+                    {performance.events.length > 0 ? (
+                      <form className="dashboard-performance-filter" method="get">
+                        <label className="sr-only" htmlFor="performance-event">Select event</label>
+                        <div className="custom-select">
+                          <select id="performance-event" name="eventId" defaultValue={performance.selectedEventId ?? ""}>
+                            {performance.events.map((event) => (
+                              <option key={event.id} value={event.id}>{event.title}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <button className="button-secondary" type="submit">View</button>
+                      </form>
+                    ) : (
+                      <span className="dashboard-insight-tag">{ticketTypeCount} ticket types</span>
+                    )}
                   </div>
-                  <div className="dashboard-chart-empty">
-                    <span className="dashboard-chart-mark" aria-hidden="true">
-                      ↗
-                    </span>
-                    <strong>Sales insights are coming soon.</strong>
-                    <p>
-                      Track issued tickets and attendee check-in in Tickets.
-                      Sales and revenue reports will follow.
-                    </p>
-                  </div>
+                  {performance.events.length > 0 ? (
+                    <div className="dashboard-performance-stats">
+                      <div><span>Tickets sold</span><strong>{performance.sold.toLocaleString("en-NG")}</strong></div>
+                      <div><span>Gross sales</span><strong>{formatNgn(performance.grossSalesKobo)}</strong></div>
+                      <div><span>Checked in</span><strong>{performance.checkInRate}%</strong></div>
+                      <div><span>Paid orders</span><strong>{performance.paidOrders.toLocaleString("en-NG")}</strong></div>
+                    </div>
+                  ) : (
+                    <div className="dashboard-chart-empty">
+                      <span className="dashboard-chart-mark" aria-hidden="true">↗</span>
+                      <strong>No published event analytics yet.</strong>
+                      <p>Ticket sales and check-ins appear after an event is published.</p>
+                    </div>
+                  )}
                 </article>
                 <article className="dashboard-insight-card dashboard-revenue-card">
                   <p className="section-kicker">Your events</p>
@@ -262,8 +242,8 @@ async function DashboardContent({
 
               <p className="dashboard-data-note">
                 Ticket capacity is configured per event. Sales and attendee
-                check-in are available in Tickets; revenue reports are coming
-                soon.
+                check-in are available in Tickets. Review ticket proceeds in{" "}
+                <Link href="/dashboard/earnings">Earnings</Link>.
               </p>
             </>
           ) : dashboard.memberships.length > 0 ? (
@@ -291,6 +271,14 @@ async function DashboardContent({
       </main>
     </div>
   );
+}
+
+function formatNgn(kobo: number) {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(kobo / 100);
 }
 
 function DashboardStat({

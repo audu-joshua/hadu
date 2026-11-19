@@ -9,6 +9,7 @@ type NigerianPhoneInputProps = {
   onChange: (nationalNumber: string) => void;
   required?: boolean;
   autoComplete?: string;
+  disabled?: boolean;
 };
 
 export function NigerianPhoneInput({
@@ -18,6 +19,7 @@ export function NigerianPhoneInput({
   onChange,
   required = false,
   autoComplete = "tel-national",
+  disabled = false,
 }: NigerianPhoneInputProps) {
   const normalizedPhone = normalizeNigerianPhoneNumber(value) ?? "";
 
@@ -32,6 +34,7 @@ export function NigerianPhoneInput({
       </span>
       <input
         autoComplete={autoComplete}
+        disabled={disabled}
         id={id}
         inputMode="numeric"
         maxLength={20}

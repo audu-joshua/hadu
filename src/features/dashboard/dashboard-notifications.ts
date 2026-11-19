@@ -19,9 +19,7 @@ export function buildDashboardNotifications(
   const canManageEvents = managedMemberships.length > 0;
   const dashboardAnchor = (anchor: string) =>
     `${onDashboardPage ? "" : "/dashboard"}#${anchor}`;
-  const setupHref = canManageEvents
-    ? dashboardAnchor("organizer-profile-section")
-    : "/create-event";
+  const setupHref = canManageEvents ? "/dashboard/profile" : "/create-event";
   const setupNotifications: DashboardNotification[] = [];
 
   if (
@@ -74,7 +72,7 @@ export function buildDashboardNotifications(
                     ? "Organizer profile needs changes"
                     : "Organizer profile was not approved",
               detail: membership.organizerReviewNote,
-              href: dashboardAnchor("organizer-profile-section"),
+              href: `/dashboard/profile#organizer-status-${membership.organizerId}`,
               date: null,
               requiresAction: membership.organizerStatus !== "pending_review",
             },

@@ -1,15 +1,20 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
+import styles from "./home-page.module.css";
 import { AppLoader } from "@/components/app-loader";
 import { EventBrowser } from "@/features/events/components/event-browser";
 import { UpcomingEventCarousel } from "@/features/events/components/upcoming-event-carousel";
 import type { EventRecord } from "@/features/events/types";
-import { getPublishedEvents } from "@/server/events/service";
+import {
+  getPublishedEvents,
+  getRecentlyPublishedEvents,
+} from "@/server/events/service";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export default function HomePage() {
   const eventsPromise = getHomeEvents();
+  const discoveryEventsPromise = getHomeDiscoveryEvents();
 
   return (
     <>
@@ -25,7 +30,7 @@ export default function HomePage() {
           </Suspense>
         </section>
         <Suspense fallback={<EventsLoading />}>
-          <EventDiscovery eventsPromise={eventsPromise} />
+          <EventDiscovery eventsPromise={discoveryEventsPromise} />
         </Suspense>
         <section className="organiser-banner" id="organisers">
           <div>
@@ -46,9 +51,14 @@ async function getHomeEvents(): Promise<EventRecord[]> {
   await connection();
   const { data } = await getPublishedEvents({
     page: 1,
-    pageSize: 100,
+    pageSize: 4,
   });
   return data;
+}
+
+async function getHomeDiscoveryEvents(): Promise<EventRecord[]> {
+  await connection();
+  return getRecentlyPublishedEvents(6);
 }
 
 async function HomeHeroContent({
@@ -57,7 +67,7 @@ async function HomeHeroContent({
   eventsPromise: Promise<EventRecord[]>;
 }) {
   const events = await eventsPromise;
-  return <HomeHero events={events.slice(0, 5)} />;
+  return <HomeHero events={events.slice(0, 4)} />;
 }
 
 function HomeHero({
@@ -68,26 +78,42 @@ function HomeHero({
   loading?: boolean;
 }) {
   return (
-    <div className="hero">
+    <div className={`hero ${styles.hero}`}>
       <div className="hero-copy">
-        <p className="eyebrow">Good things happen in Yola</p>
+        <p className="eyebrow">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M16 8.2c0 4.1-6 9.3-6 9.3S4 12.3 4 8.2a6 6 0 1 1 12 0Z" />
+            <circle cx="10" cy="8" r="2" />
+          </svg>
+          Your city. Your next thing.
+        </p>
         <h1 id="hero-title">
-          Your city.
+          Find what&apos;s on in
           <br />
-          Your <span>next thing.</span>
+          <span className="hero-yola">Yola.</span>
         </h1>
-        <p className="hero-description">
-          From live music to little local gems, find the moments worth
-          getting out for.
+        <p className="hero-description hero-description-desktop">
+          Live music, nightlife, workshops and community days. Pick an event,
+          grab your ticket, show up.
+        </p>
+        <p className="hero-description hero-description-mobile">
+          Pick an event, grab your ticket, show up.
         </p>
         <div className="hero-actions">
-          <Link className="button-primary" href="/events">
+          <Link className="hero-primary-action" href="/events">
             Explore events
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <path d="M3.5 10h13m-6-6 6 6-6 6" />
+            </svg>
           </Link>
-          <Link className="hero-secondary-action" href="/create-event">
-            I’m hosting an event
+          <Link className="hero-host-action" href="/create-event">
+            Host an event
           </Link>
         </div>
+        <p className="hero-benefits">
+          Guest checkout <span aria-hidden="true">·</span> Ticket on your phone
+          <span aria-hidden="true">·</span> Free to list your event
+        </p>
       </div>
       <div className="hero-art">
         <UpcomingEventCarousel events={events} loading={loading} />
@@ -104,7 +130,7 @@ async function EventDiscovery({
   const events = await eventsPromise;
   return (
     <>
-      <EventBrowser events={events.slice(0, 6)} showAllEventsLink />
+      <EventBrowser events={events} homePreview />
       <section aria-labelledby="how-hadu-works" className="home-how-section">
         <div className="home-how-intro">
           <p className="section-kicker">Good plans, made simple</p>

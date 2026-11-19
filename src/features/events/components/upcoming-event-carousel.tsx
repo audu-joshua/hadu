@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import styles from "./upcoming-event-carousel.module.css";
 import { AppLoader } from "@/components/app-loader";
 import { formatEventDate, formatNaira } from "@/features/events/date-utils";
 import type { EventRecord } from "@/features/events/types";
@@ -22,12 +23,16 @@ export function UpcomingEventCarousel({
 
   function scrollToSlide(index: number) {
     const track = trackRef.current;
-    if (!track) {
+    const slide = track?.children.item(index);
+    if (!track || !(slide instanceof HTMLElement)) {
       return;
     }
 
     track.scrollTo({
-      left: track.clientWidth * index,
+      left:
+        track.scrollLeft +
+        slide.getBoundingClientRect().left -
+        track.getBoundingClientRect().left,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
@@ -35,6 +40,38 @@ export function UpcomingEventCarousel({
   }
 
   if (featuredEvents.length === 0) {
+    if (variant === "home") {
+      return (
+        <div className="home-event-showcase">
+          <div className="home-event-heading">
+            <p>Latest on Hadu</p>
+            <Link href="/events">See all events <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className={`home-event-empty${loading ? ` ${styles.loadingEmpty}` : ""}`}>
+            {loading ? (
+              <AppLoader
+                className="hero-event-loader"
+                label="Finding upcoming events"
+                size="small"
+                variant="dark"
+              />
+            ) : (
+              <>
+                <strong>Your next great plan is on its way.</strong>
+                <Link href="/events">Explore events</Link>
+              </>
+            )}
+          </div>
+          <div className="home-event-dots" aria-hidden="true">
+            <span className="is-active" />
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className={`hero-event-empty${variant === "featured" ? " is-featured" : ""}`}>
         {loading && (
@@ -54,6 +91,127 @@ export function UpcomingEventCarousel({
         {!loading && (
           <Link href="/create-event">Create an event</Link>
         )}
+      </div>
+    );
+  }
+
+  if (variant === "home") {
+    return (
+      <div className="home-event-showcase">
+        <div className="home-event-heading">
+          <p>Latest on Hadu</p>
+          <Link href="/events">See all events <span aria-hidden="true">→</span></Link>
+        </div>
+        <div
+          aria-label="Latest events"
+          aria-roledescription="carousel"
+          className="home-event-track"
+          onScroll={(event) => {
+            const track = event.currentTarget;
+            const firstSlide = track.firstElementChild;
+            if (!(firstSlide instanceof HTMLElement)) {
+              return;
+            }
+            const gap = Number.parseFloat(
+              window.getComputedStyle(track).columnGap,
+            );
+            const stride = firstSlide.getBoundingClientRect().width + (gap || 0);
+            const index = Math.min(
+              featuredEvents.length - 1,
+              Math.round(track.scrollLeft / stride),
+            );
+            setActiveIndex((current) => (current === index ? current : index));
+          }}
+          ref={trackRef}
+          role="region"
+        >
+          {featuredEvents.map((event, index) => {
+            const lowestPrice = event.ticketTypes.length
+              ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
+              : null;
+
+            return (
+              <Link
+                aria-label={`View ${event.title} event`}
+                aria-roledescription="slide"
+                className={`home-event-card poster-${event.posterTheme}`}
+                href={`/events/${event.slug}`}
+                key={event.id}
+              >
+                <span className="home-event-artwork">
+                  {event.posterImageUrl ? (
+                    <Image
+                      alt=""
+                      className="home-event-image"
+                      fill
+                      priority={index === 0}
+                      sizes="(max-width: 720px) 88vw, 260px"
+                      src={event.posterImageUrl}
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="home-event-photo-placeholder">
+                      Event photo
+                    </span>
+                  )}
+                  <span className="home-event-category">{event.category}</span>
+                </span>
+                <span className="home-event-details">
+                  <strong className="home-event-venue">
+                    {formatEventDate(event.startsAt)} · {event.venue.area}, Yola
+                  </strong>
+                  <span className="home-event-price">
+                    {lowestPrice === null
+                      ? "Tickets coming soon"
+                      : lowestPrice === 0
+                        ? "Free"
+                        : `From ${formatNaira(lowestPrice)}`}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+        <div className="home-event-controls">
+          <div className="home-event-dots" aria-label="Choose an event">
+            {featuredEvents.map((event, index) => (
+              <button
+                aria-current={index === activeIndex ? "true" : undefined}
+                aria-label={`Show event ${index + 1}: ${event.title}`}
+                className={index === activeIndex ? "is-active" : ""}
+                key={event.id}
+                onClick={() => scrollToSlide(index)}
+                type="button"
+              />
+            ))}
+          </div>
+          <div className="home-event-arrows">
+            <button
+              aria-label="Previous event"
+              onClick={() =>
+                scrollToSlide(
+                  activeIndex === 0
+                    ? featuredEvents.length - 1
+                    : activeIndex - 1,
+                )
+              }
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M16 10H4m6 6-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              aria-label="Next event"
+              onClick={() => scrollToSlide((activeIndex + 1) % featuredEvents.length)}
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                <path d="M4 10h12m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

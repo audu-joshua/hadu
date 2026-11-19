@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
+import styles from "./dashboard-navigation.module.css";
 
 export function DashboardNavigation({
   platformAdmin,
@@ -46,7 +47,7 @@ export function DashboardNavigation({
 
   return (
     <aside
-      className={`dashboard-sidebar${isMenuOpen ? " is-mobile-menu-open" : ""}`}
+      className={`dashboard-sidebar ${styles.sidebar}${isMenuOpen ? " is-mobile-menu-open" : ""}`}
     >
       <div className="dashboard-sidebar-top">
         <Link
@@ -100,10 +101,16 @@ export function DashboardNavigation({
             <span />
           </button>
         </div>
-        <div className="dashboard-sidebar-account">
-          <span className="dashboard-account-avatar" aria-hidden="true">
+        <div className={`dashboard-sidebar-account ${styles.account}`}>
+          <Link
+            aria-current={pathname.startsWith("/dashboard/profile") ? "page" : undefined}
+            aria-label={`Open profile and payout settings for ${userName}`}
+            className={`dashboard-account-avatar ${styles.avatarLink}`}
+            href="/dashboard/profile"
+            title="Open profile and payout settings"
+          >
             {userName.slice(0, 1).toUpperCase()}
-          </span>
+          </Link>
           <span className="dashboard-account-name">{userName}</span>
           <SignOutButton />
         </div>
@@ -140,24 +147,22 @@ export function DashboardNavigation({
           <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
             Management
           </p>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Team management is coming soon"
+          <Link
+            aria-current={pathname.startsWith("/dashboard/team") ? "page" : undefined}
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/team") ? " is-active" : ""}`}
+            href="/dashboard/team"
           >
             <TeamIcon />
             <span>Team</span>
-            <small>Coming soon</small>
-          </span>
-          <span
-            aria-disabled="true"
-            className="dashboard-nav-item is-unavailable"
-            title="Earnings are coming soon"
+          </Link>
+          <Link
+            aria-current={pathname.startsWith("/dashboard/earnings") ? "page" : undefined}
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/earnings") ? " is-active" : ""}`}
+            href="/dashboard/earnings"
           >
             <EarningsIcon />
             <span>Earnings</span>
-            <small>Coming soon</small>
-          </span>
+          </Link>
           <span
             aria-disabled="true"
             className="dashboard-nav-item is-unavailable"
@@ -171,6 +176,14 @@ export function DashboardNavigation({
           <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
             Account
           </p>
+          <Link
+            aria-current={pathname.startsWith("/dashboard/profile") ? "page" : undefined}
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/profile") ? " is-active" : ""}`}
+            href="/dashboard/profile"
+          >
+            <ProfileIcon />
+            <span>Profile & payouts</span>
+          </Link>
           <Link className="dashboard-nav-item" href="/">
             <PublicSiteIcon />
             <span>View public site</span>
@@ -196,6 +209,15 @@ function PublicSiteIcon() {
     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
       <circle cx="10" cy="10" r="7" />
       <path d="M3 10h14M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14" />
+    </svg>
+  );
+}
+
+function ProfileIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="6.5" r="3" />
+      <path d="M4 17v-1a6 6 0 0 1 12 0v1H4Z" />
     </svg>
   );
 }

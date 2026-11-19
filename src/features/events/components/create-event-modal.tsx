@@ -7,17 +7,35 @@ import {
   useEventCreatorDialogClose,
 } from "./event-creator-dialog";
 
-export function CreateEventModal({ draftId }: { draftId?: string }) {
+export function CreateEventModal({
+  draftId,
+  initialStep,
+}: {
+  draftId?: string;
+  initialStep?: 1 | 2 | 3;
+}) {
   const { bfcacheId } = useRouter();
 
   return (
     <EventCreatorDialog ariaLabel="Create an event" key={bfcacheId}>
-      <CreateEventFormWithClose draftId={draftId} />
+      <CreateEventFormWithClose draftId={draftId} initialStep={initialStep} />
     </EventCreatorDialog>
   );
 }
 
-function CreateEventFormWithClose({ draftId }: { draftId?: string }) {
+function CreateEventFormWithClose({
+  draftId,
+  initialStep,
+}: {
+  draftId?: string;
+  initialStep?: 1 | 2 | 3;
+}) {
   const closeDialog = useEventCreatorDialogClose();
-  return <CreateEventForm draftId={draftId} onClose={closeDialog} />;
+  return (
+    <CreateEventForm
+      draftId={draftId}
+      initialStep={initialStep}
+      onClose={closeDialog}
+    />
+  );
 }
