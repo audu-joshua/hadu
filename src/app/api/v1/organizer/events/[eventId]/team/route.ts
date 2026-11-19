@@ -4,6 +4,7 @@ import {
   attemptEmailNotification,
   sendTeamInvitationEmail,
 } from "@/server/email/notifications";
+import { getTeamInvitationAppUrl } from "@/server/email/team-invitation-url";
 import { inviteOrganizerTeamMember } from "@/server/events/organizer-team";
 
 export async function POST(
@@ -27,6 +28,7 @@ export async function POST(
           expiresAt: invitation.expiresAt,
           invitationToken: invitation.token,
           invitedByName: user.name || user.email,
+          appUrl: getTeamInvitationAppUrl(request.url),
         }),
       ),
     );

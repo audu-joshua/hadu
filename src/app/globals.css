@@ -935,19 +935,58 @@ button {
   margin: 66px auto 0;
 }
 
-.event-browser-all-link {
+.home-discovery-meta {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.home-discovery-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.home-discovery-view-all {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: -10px 0 22px;
+  margin-bottom: 3px;
   color: var(--teal);
   font-size: 13px;
   font-weight: 700;
 }
 
-.event-browser-all-link:hover,
-.event-browser-all-link:focus-visible {
+.home-discovery-view-all:hover,
+.home-discovery-view-all:focus-visible {
   color: var(--navy);
+}
+
+.home-discovery .home-discovery-view-more {
+  display: none;
+  min-width: 136px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 18px;
+  border-color: var(--teal);
+  color: var(--white);
+  background: var(--teal);
+  transition:
+    transform 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.home-discovery .home-discovery-view-more:hover {
+  transform: translateY(-1px);
+  border-color: var(--navy);
+  background: var(--navy);
+  box-shadow: 0 6px 16px rgb(14 42 71 / 12%);
+}
+
+.home-discovery .home-discovery-view-more:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .event-browser-pagination {
@@ -4315,6 +4354,24 @@ button {
     margin-top: 47px;
   }
 
+  .home-discovery-view-all {
+    display: none;
+  }
+
+  .home-discovery-meta {
+    justify-items: start;
+  }
+
+  .home-discovery .home-discovery-grid > :nth-child(n + 4) {
+    display: none;
+  }
+
+  .home-discovery .home-discovery-view-more {
+    display: flex;
+    gap: 8px;
+    margin: 22px 0 0 auto;
+  }
+
   .discovery-layout {
     display: flex;
     flex-direction: column-reverse;
@@ -6876,15 +6933,15 @@ button {
 
 .dashboard-pricing-dialog {
   position: fixed;
-  inset: auto 0 0;
-  width: min(100%, 760px);
+  inset: 0;
+  width: min(920px, calc(100% - 48px));
   max-width: none;
-  max-height: min(92dvh, 800px);
-  margin: 0 auto;
+  max-height: min(92dvh, 820px);
+  margin: auto;
   padding: 0;
   overflow: visible;
   border: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: 22px;
   color: var(--ink);
   background: transparent;
   opacity: 0;
@@ -6906,7 +6963,7 @@ button {
 }
 
 .dashboard-pricing-dialog.is-visible::backdrop {
-  background: rgb(14 42 71 / 42%);
+  background: rgb(14 42 71 / 92%);
 }
 
 .dashboard-pricing-dialog.is-closing {
@@ -6915,14 +6972,16 @@ button {
 }
 
 .dashboard-pricing-sheet {
-  max-height: min(92dvh, 800px);
+  display: flex;
+  min-height: min(590px, calc(92dvh - 24px));
+  flex-direction: column;
+  max-height: min(92dvh, 820px);
   overflow-y: auto;
-  padding: 24px clamp(22px, 4vw, 36px) max(24px, env(safe-area-inset-bottom));
+  padding: 36px clamp(28px, 4vw, 46px) 32px;
   border: 1px solid rgb(213 226 226 / 80%);
-  border-bottom: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: 22px;
   background: var(--white);
-  box-shadow: 0 -18px 60px rgb(14 42 71 / 14%);
+  box-shadow: 0 24px 80px rgb(14 42 71 / 24%);
   overscroll-behavior: contain;
 }
 
@@ -6937,12 +6996,37 @@ button {
   margin-bottom: 9px;
 }
 
+.dashboard-pricing-header .section-kicker::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 8px 1px 0;
+  border-radius: 50%;
+  background: var(--gold);
+  content: "";
+}
+
 .dashboard-pricing-header h2 {
+  position: relative;
   max-width: 440px;
-  margin: 0;
-  font-size: clamp(25px, 5vw, 34px);
-  letter-spacing: -1px;
+  margin: 0 0 10px;
+  padding-bottom: 4px;
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 800;
+  letter-spacing: -1.7px;
   line-height: 1.15;
+}
+
+.dashboard-pricing-header h2::after {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  width: 58%;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--gold);
+  content: "";
+  transform: rotate(-1.5deg);
 }
 
 .dashboard-pricing-close {
@@ -6973,9 +7057,9 @@ button {
 
 .dashboard-pricing-intro {
   max-width: 530px;
-  margin: 11px 0 16px;
+  margin: 10px 0 22px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -6985,10 +7069,10 @@ button {
   align-content: center;
   min-height: 184px;
   padding: 18px 22px;
-  border: 1px solid rgb(15 107 107 / 16%);
+  border: 1px solid rgb(15 107 107 / 12%);
   border-radius: 16px;
   background:
-    radial-gradient(ellipse at 92% 10%, rgb(255 255 255 / 90%), transparent 48%),
+    radial-gradient(ellipse at 91% 12%, rgb(242 179 61 / 28%), transparent 52%),
     var(--green-light);
 }
 
@@ -7027,7 +7111,7 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 14px;
+  gap: 18px;
 }
 
 .pricing-details-stack {
@@ -7084,16 +7168,9 @@ button {
   font-weight: 800;
 }
 
-.pricing-disclosure {
-  margin: 0 0 17px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.55;
-}
-
 .pricing-create-button {
   width: 100%;
-  min-height: 48px;
+  min-height: 54px;
 }
 
 @media (min-width: 761px) {
@@ -7579,49 +7656,63 @@ button {
     padding-top: 23px;
   }
 
-  .pricing-breakdown-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .pricing-rate-card {
-    min-height: 0;
-  }
 }
 
 .pricing-page-main {
-  padding: 14px 24px 82px;
+  padding: 24px 24px 82px;
 }
 
 .pricing-page-content {
-  width: min(1120px, 100%);
+  width: min(1280px, 100%);
   margin: 0 auto;
 }
 
 .pricing-hero {
   display: grid;
-  min-height: 390px;
+  min-height: 590px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(380px, 1fr);
+  grid-template-rows: auto 1fr;
   align-items: center;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
-  gap: clamp(32px, 7vw, 82px);
-  padding: 54px 0 48px;
+  column-gap: clamp(32px, 3.5vw, 48px);
+  row-gap: 0;
+  padding: clamp(42px, 5vw, 68px);
+  border-radius: 28px;
+  color: var(--white);
+  background: var(--navy);
+}
+
+.pricing-hero-copy {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.pricing-hero-copy .section-kicker {
+  color: var(--gold);
 }
 
 .pricing-hero-copy h1 {
+  max-width: 760px;
   margin: 0;
-  font-size: clamp(39px, 6vw, 68px);
-  letter-spacing: -3.2px;
+  font-size: clamp(45px, 5.3vw, 68px);
+  font-weight: 800;
+  letter-spacing: -4px;
   line-height: 1.04;
 }
 
 .pricing-hero-copy h1 span {
-  color: var(--teal);
+  position: relative;
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 10px;
 }
 
 .pricing-hero-copy > p:not(.section-kicker) {
-  max-width: 610px;
-  margin: 19px 0 0;
-  color: var(--muted);
-  font-size: 15px;
+  max-width: 570px;
+  margin: 23px 0 0;
+  color: rgb(255 255 255 / 78%);
+  font-size: 16px;
   line-height: 1.7;
 }
 
@@ -7634,65 +7725,189 @@ button {
 
 .pricing-hero-actions .button-primary,
 .pricing-hero-actions .button-secondary {
-  min-height: 48px;
+  min-height: 54px;
+  padding-right: 22px;
+  padding-left: 22px;
+}
+
+.pricing-hero-actions .button-primary {
+  color: var(--navy);
+  background: var(--gold);
+}
+
+.pricing-hero-actions .button-primary:hover {
+  background: #ffc34f;
+}
+
+.pricing-hero-actions .button-secondary {
+  border: 2px solid var(--white);
+  color: var(--white);
+  background: transparent;
+}
+
+.pricing-hero-actions .button-secondary:hover {
+  color: var(--navy);
+  background: var(--white);
 }
 
 .pricing-checkout-note {
-  max-width: 560px;
-  margin: 15px 0 0 !important;
-  color: #647a86 !important;
-  font-size: 11px !important;
-  line-height: 1.55 !important;
-}
-
-.pricing-hero-rate {
-  display: grid;
-  gap: 6px;
-  padding: 27px;
-  border: 1px solid rgb(15 107 107 / 18%);
-  border-radius: 22px;
-  background:
-    radial-gradient(ellipse at 86% 9%, rgb(255 255 255 / 92%), transparent 48%),
-    var(--green-light);
-  box-shadow: var(--shadow-card);
-}
-
-.pricing-hero-rate > span {
-  color: var(--muted);
+  max-width: 620px;
+  margin: 17px 0 0;
+  color: rgb(255 255 255 / 66%);
   font-size: 12px;
-  font-weight: 650;
+  line-height: 1.55;
 }
 
-.pricing-hero-rate > strong {
-  color: var(--teal);
-  font-size: clamp(64px, 9vw, 88px);
-  letter-spacing: -5px;
-  line-height: 1;
-}
-
-.pricing-hero-rate > p {
-  margin: 0;
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.pricing-hero-rate > div {
+.pricing-hero-estimator {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
   display: flex;
-  align-items: baseline;
+  min-height: 380px;
+  align-items: center;
+  padding: 24px;
+  border-radius: 24px;
+  color: var(--ink);
+  background: var(--white);
+}
+
+.pricing-hero-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin: 0;
+  padding: 0;
+  color: rgb(255 255 255 / 86%);
+  font-size: 12px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.pricing-hero-benefits li::before {
+  margin-right: 10px;
+  color: var(--gold);
+  content: "✓";
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.pricing-hero-footer {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+}
+
+.pricing-calculator-hero {
+  width: 100%;
+  gap: 20px;
+}
+
+.pricing-calculator-hero .pricing-calculator-field {
+  color: var(--muted);
+}
+
+.pricing-calculator-hero .pricing-calculator-input-wrap {
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.pricing-calculator-hero .pricing-calculator-input-wrap input {
+  height: 48px;
+  font-size: 16px;
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero {
+  position: relative;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 2px dashed var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero::before,
+.pricing-calculator-hero .pricing-calculator-results-hero::after {
+  position: absolute;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--navy);
+  content: "";
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero::before {
+  left: -35px;
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero::after {
+  right: -35px;
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero dl div {
+  display: flex;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 17px;
-  padding-top: 15px;
-  border-top: 1px solid rgb(15 107 107 / 20%);
+  font-size: 14px;
 }
 
-.pricing-hero-rate > div span {
+.pricing-calculator-hero .pricing-calculator-results-hero dt {
+  color: var(--muted);
+}
+
+.pricing-calculator-hero .pricing-calculator-results-hero dd {
+  margin: 0;
+  font-weight: 750;
+}
+
+.pricing-calculator-take-home {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.pricing-calculator-take-home > div {
+  display: grid;
+  gap: 2px;
+}
+
+.pricing-calculator-take-home > div span {
   color: var(--muted);
   font-size: 12px;
+  font-weight: 700;
 }
 
-.pricing-hero-rate > div strong {
-  font-size: 19px;
+.pricing-calculator-take-home > div strong {
+  color: var(--teal);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 850;
+  letter-spacing: -2px;
+  line-height: 1.05;
+}
+
+.pricing-calculator-rate-badge {
+  padding: 8px 13px;
+  border-radius: 999px;
+  color: var(--navy);
+  background: #fff1cd;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.pricing-calculator-hero .pricing-calculator-note {
+  margin-top: 12px;
+  font-size: 11px;
 }
 
 .pricing-highlights {
@@ -7762,17 +7977,17 @@ button {
 }
 
 .pricing-table-wrap {
-  overflow-x: auto;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--white);
   box-shadow: 0 6px 24px rgb(14 42 71 / 4%);
-  -webkit-overflow-scrolling: touch;
 }
 
 .pricing-table {
   width: 100%;
-  min-width: 520px;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 }
@@ -7798,8 +8013,14 @@ button {
   font-weight: 700;
 }
 
+.pricing-table th:last-child {
+  color: var(--navy);
+  background: #fff3d4;
+}
+
 .pricing-table td:last-child {
   color: var(--teal);
+  background: #fffaf0;
   font-weight: 750;
 }
 
@@ -7844,17 +8065,19 @@ button {
 }
 
 .pricing-calculator-section {
+  position: relative;
+  left: 50%;
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(24px, 5vw, 58px);
-  padding: clamp(21px, 4vw, 36px);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background:
-    radial-gradient(ellipse at 100% 0, rgb(228 241 241 / 54%), transparent 50%),
-    var(--white);
-  box-shadow: var(--shadow-card);
+  width: min(1360px, calc(100vw - 80px));
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: clamp(36px, 5vw, 64px);
+  padding: clamp(42px, 5vw, 58px);
+  border: 0;
+  border-radius: 30px;
+  background: var(--white);
+  box-shadow: 0 14px 44px rgb(14 42 71 / 7%);
+  transform: translateX(-50%);
 }
 
 .pricing-calculator {
@@ -7963,6 +8186,167 @@ button {
   line-height: 1.55;
 }
 
+.pricing-calculator-profit {
+  gap: 16px;
+}
+
+.pricing-calculator-profit .pricing-calculator-field {
+  color: #435b74;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pricing-calculator-profit .pricing-calculator-input-wrap {
+  min-height: 64px;
+  gap: 12px;
+  padding: 0 16px;
+  border-radius: 16px;
+  color: var(--teal);
+  font-size: 18px;
+}
+
+.pricing-calculator-profit .pricing-calculator-input-wrap input {
+  height: 60px;
+  font-size: 18px;
+}
+
+.pricing-calculator-quick-picks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #50677f;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pricing-calculator-quick-picks > span {
+  margin-right: 2px;
+}
+
+.pricing-calculator-quick-pick {
+  display: grid;
+  min-width: 58px;
+  min-height: 46px;
+  place-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.pricing-calculator-quick-pick:hover {
+  border-color: var(--teal);
+}
+
+.pricing-calculator-quick-pick[aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--white);
+  background: var(--teal);
+}
+
+.pricing-calculator-quick-pick:focus-visible {
+  outline: 3px solid rgb(15 107 107 / 30%);
+  outline-offset: 2px;
+}
+
+.pricing-calculator-results-profit {
+  display: flex;
+  min-height: 308px;
+  flex-direction: column;
+  padding: 28px;
+  border: 0;
+  border-radius: 24px;
+  background: #edf5f4;
+}
+
+.pricing-calculator-results-profit dl {
+  gap: 14px;
+  padding: 0;
+  border: 0;
+}
+
+.pricing-calculator-results-profit dl div {
+  font-size: 16px;
+}
+
+.pricing-calculator-results-profit dd {
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.pricing-calculator-payout {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid rgb(15 107 107 / 11%);
+}
+
+.pricing-calculator-payout p {
+  margin: 0 0 3px;
+  color: #435b74;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pricing-calculator-results-profit .pricing-calculator-net {
+  margin: 0;
+  font-size: clamp(38px, 4.5vw, 60px);
+  letter-spacing: -2.6px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pricing-calculator-per-ticket {
+  flex: 0 0 auto;
+  margin-bottom: 5px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  color: var(--navy);
+  background: #fff1cd;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pricing-calculator-split {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  margin-top: auto;
+  border-radius: 999px;
+  background: #f2b33d;
+}
+
+.pricing-calculator-split-keep {
+  background: var(--teal);
+}
+
+.pricing-calculator-split-fee {
+  background: #f2b33d;
+}
+
+.pricing-calculator-split-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: #50677f;
+  font-size: 12px;
+  font-weight: 650;
+}
+
 .pricing-faq-list {
   border-top: 1px solid var(--line);
 }
@@ -8050,6 +8434,7 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
+  margin-top: auto;
 }
 
 .pricing-sheet-actions .pricing-create-button {
@@ -8070,31 +8455,91 @@ button {
   }
 
   .pricing-calculator-section {
+    left: auto;
+    width: auto;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     gap: 22px;
+    transform: none;
   }
 }
 
 @media (max-width: 720px) {
+  .dashboard-pricing-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: min(94dvh, 800px);
+    border-radius: 22px 22px 0 0;
+  }
+
+  .dashboard-pricing-sheet {
+    display: block;
+    min-height: 0;
+    max-height: min(94dvh, 800px);
+    padding: 24px 22px max(24px, env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .pricing-breakdown-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pricing-rate-card {
+    min-height: 0;
+  }
+
+  .pricing-sheet-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .pricing-sheet-actions .pricing-create-button,
+  .pricing-full-page-link {
+    width: 100%;
+  }
+
   .pricing-page-main {
-    padding: 8px 18px 58px;
+    padding: 8px 12px 58px;
   }
 
   .pricing-hero {
     min-height: 0;
     grid-template-columns: 1fr;
-    gap: 25px;
-    padding: 37px 0 29px;
+    grid-template-rows: auto auto auto;
+    gap: 28px;
+    padding: 32px 24px;
+    border-radius: 26px;
+  }
+
+  .pricing-hero-copy,
+  .pricing-hero-estimator,
+  .pricing-hero-footer {
+    grid-column: 1;
+  }
+
+  .pricing-hero-copy {
+    grid-row: 1;
+  }
+
+  .pricing-hero-estimator {
+    grid-row: 2;
+    min-height: 380px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .pricing-hero-footer {
+    grid-row: 3;
   }
 
   .pricing-hero-copy h1 {
     font-size: clamp(36px, 10vw, 50px);
-    letter-spacing: -2px;
+    letter-spacing: -2.4px;
   }
 
   .pricing-hero-copy > p:not(.section-kicker) {
     margin-top: 14px;
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 1.6;
   }
 
   .pricing-hero-actions {
@@ -8109,12 +8554,48 @@ button {
     width: 100%;
   }
 
-  .pricing-hero-rate {
-    padding: 21px;
+  .pricing-hero-footer {
+    display: grid;
+    gap: 18px;
   }
 
-  .pricing-hero-rate > strong {
-    font-size: 67px;
+  .pricing-hero-benefits {
+    display: grid;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .pricing-checkout-note {
+    margin-top: 0;
+  }
+
+  .pricing-calculator-hero .pricing-calculator-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .pricing-calculator-hero .pricing-calculator-field {
+    font-size: 10px;
+  }
+
+  .pricing-calculator-hero .pricing-calculator-input-wrap {
+    min-height: 48px;
+  }
+
+  .pricing-calculator-hero .pricing-calculator-input-wrap input {
+    height: 44px;
+  }
+
+  .pricing-calculator-results-hero::before {
+    left: -31px;
+  }
+
+  .pricing-calculator-results-hero::after {
+    right: -31px;
+  }
+
+  .pricing-calculator-take-home > div strong {
+    font-size: clamp(30px, 9vw, 40px);
   }
 
   .pricing-highlights {
@@ -8129,6 +8610,37 @@ button {
 
   .pricing-section {
     margin-top: 52px;
+  }
+
+  .pricing-table caption {
+    padding: 14px 12px 10px;
+  }
+
+  .pricing-table th,
+  .pricing-table td {
+    padding: 11px 8px;
+  }
+
+  .pricing-table th {
+    font-size: 9px;
+    line-height: 1.35;
+  }
+
+  .pricing-table th:first-child {
+    width: 32%;
+  }
+
+  .pricing-table th:nth-child(2) {
+    width: 28%;
+  }
+
+  .pricing-table th:last-child {
+    width: 40%;
+  }
+
+  .pricing-table td {
+    font-size: 11px;
+    white-space: nowrap;
   }
 
   .pricing-section-heading h2,
@@ -8160,6 +8672,25 @@ button {
   .pricing-calculator-inputs {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+
+  .pricing-calculator-results-profit {
+    min-height: 320px;
+    padding: 24px;
+  }
+
+  .pricing-calculator-payout {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .pricing-calculator-per-ticket {
+    margin-bottom: 0;
+  }
+
+  .pricing-calculator-results-profit .pricing-calculator-net {
+    font-size: clamp(40px, 11vw, 48px);
   }
 
   .pricing-final-cta {

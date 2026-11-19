@@ -14,7 +14,7 @@ import { EventCard } from "./event-card";
 type EventBrowserProps = {
   events: EventRecord[];
   allEventsMode?: boolean;
-  showAllEventsLink?: boolean;
+  homePreview?: boolean;
   initialPagination?: PaginatedEvents["pagination"];
 };
 
@@ -23,7 +23,7 @@ const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 export function EventBrowser({
   events,
   allEventsMode = false,
-  showAllEventsLink = false,
+  homePreview = false,
   initialPagination,
 }: EventBrowserProps) {
   const [query, setQuery] = useState("");
@@ -183,23 +183,32 @@ export function EventBrowser({
   }
 
   return (
-    <section className="discovery" id="events" aria-labelledby="events-title">
+    <section
+      className={`discovery${homePreview ? " home-discovery" : ""}`}
+      id="events"
+      aria-labelledby="events-title"
+    >
       <div className="section-heading">
         <div>
           <p className="section-kicker">The good stuff, close by</p>
           <h2 id="events-title">Find your kind of fun</h2>
         </div>
-        <p className="event-count">
-          {eventCount} {eventCount === 1 ? "event" : "events"}
-        </p>
+        {homePreview ? (
+          <div className="home-discovery-meta">
+            <p className="home-discovery-note">
+              Showing the most recently published events.
+            </p>
+            <Link className="home-discovery-view-all" href="/events">
+              View all events
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        ) : (
+          <p className="event-count">
+            {eventCount} {eventCount === 1 ? "event" : "events"}
+          </p>
+        )}
       </div>
-
-      {showAllEventsLink && (
-        <Link className="event-browser-all-link" href="/events">
-          Browse all events
-          <span aria-hidden="true">→</span>
-        </Link>
-      )}
 
       <div className="discovery-layout">
         <div className="event-results">
@@ -229,7 +238,7 @@ export function EventBrowser({
                 setCategory("All");
               }}
             >
-              All events
+                All events
             </button>
             {EVENT_CATEGORIES.map((item) => (
               <button
@@ -249,7 +258,7 @@ export function EventBrowser({
 
           <div
             aria-busy={loadingMore}
-            className="event-grid"
+            className={`event-grid${homePreview ? " home-discovery-grid" : ""}`}
             aria-live="polite"
           >
             {filteredEvents.length > 0 ? (
@@ -263,6 +272,15 @@ export function EventBrowser({
               </div>
             )}
           </div>
+          {homePreview && (
+            <Link
+              className="button-secondary home-discovery-view-more"
+              href="/events"
+            >
+              View more
+              <span aria-hidden="true">&gt;</span>
+            </Link>
+          )}
           {allEventsMode && (
             <div className="event-browser-pagination" aria-live="polite">
               {loadError && (
@@ -337,7 +355,9 @@ export function EventBrowser({
             })}
           </div>
           <div className="calendar-filter-note">
-            <span>{selectedDate ? `Showing ${selectedDate}` : "Select a date"}</span>
+            <span>
+              {selectedDate ? `Showing ${selectedDate}` : "Select a date"}
+            </span>
             {selectedDate && (
               <button
                 type="button"

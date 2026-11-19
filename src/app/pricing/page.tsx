@@ -81,9 +81,9 @@ export default function PricingPage() {
             <div className="pricing-hero-copy">
               <p className="section-kicker">Hadu for organizers</p>
               <h1 id="pricing-title">
-                Straightforward pricing.
+                Free to create.
                 <br />
-                <span>More room for your event.</span>
+                <span>{PLATFORM_FEE_PERCENT}% only when you sell.</span>
               </h1>
               <p>
                 Start planning at no cost. For eligible paid-ticket orders, a
@@ -92,27 +92,28 @@ export default function PricingPage() {
               </p>
               <div className="pricing-hero-actions">
                 <Link className="button-primary" href="/create-event">
-                  Start creating an event
+                  Start creating an event <span aria-hidden="true">→</span>
                 </Link>
                 <Link className="button-secondary" href="#pricing-calculator">
-                  Estimate your payout
+                  How payouts work
                 </Link>
               </div>
+            </div>
+
+            <aside aria-label="Estimate your payout" className="pricing-hero-estimator">
+              <PricingCalculator variant="hero" />
+            </aside>
+            <div className="pricing-hero-footer">
+              <ul className="pricing-hero-benefits">
+                <li>Free events cost ₦0</li>
+                <li>No monthly subscription</li>
+                <li>No setup fees</li>
+              </ul>
               <p className="pricing-checkout-note">
                 Online checkout is available for published events from verified
                 organizers with payout details configured.
               </p>
             </div>
-
-            <aside aria-label="Hadu's ticketing rate" className="pricing-hero-rate">
-              <span>Hadu fee</span>
-              <strong>{PLATFORM_FEE_PERCENT}%</strong>
-              <p>of each paid ticket sold</p>
-              <div>
-                <span>Free events</span>
-                <strong>₦0</strong>
-              </div>
-            </aside>
           </section>
 
           <section aria-label="Pricing highlights" className="pricing-highlights">
