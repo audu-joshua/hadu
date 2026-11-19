@@ -9,6 +9,7 @@ import { getEditableOrganizerEvent } from "@/server/events/organizer-dashboard";
 
 type EditEventPageProps = {
   params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ step?: string | string[] }>;
 };
 
 export const metadata: Metadata = {
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
   description: "Update the details of your private event draft.",
 };
 
-export default function EditEventPage({ params }: EditEventPageProps) {
+export default function EditEventPage({
+  params,
+  searchParams,
+}: EditEventPageProps) {
   return (
     <Suspense
       fallback={
@@ -28,12 +32,12 @@ export default function EditEventPage({ params }: EditEventPageProps) {
         </main>
       }
     >
-      <EditEventContent params={params} />
+      <EditEventContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function EditEventContent({ params }: EditEventPageProps) {
+async function EditEventContent({ params, searchParams }: EditEventPageProps) {
   await connection();
   const user = await getCurrentUser();
   if (!user) {
@@ -41,6 +45,7 @@ async function EditEventContent({ params }: EditEventPageProps) {
   }
 
   const { eventId } = await params;
+  const { step } = await searchParams;
   if (!isUuid(eventId)) {
     notFound();
   }
@@ -54,6 +59,7 @@ async function EditEventContent({ params }: EditEventPageProps) {
     <CreateEventForm
       closeHref="/dashboard"
       draftId={draft.draftId}
+      initialStep={step === "2" ? 2 : step === "3" ? 3 : 1}
       initialDraft={draft}
       key={draft.savedEvent?.id}
     />

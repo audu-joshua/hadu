@@ -36,6 +36,9 @@ export type EventRepository = {
   findPublishedEvents(filters: EventFilters): Promise<PaginatedEvents>;
   findRecentlyPublishedEvents(limit: number): Promise<EventRecord[]>;
   findPublishedEventBySlug(slug: string): Promise<EventRecord | null>;
+  findPublishedEventSitemapEntries(): Promise<
+    Array<{ slug: string; lastModified: Date }>
+  >;
 };
 
 export const databaseEventRepository: EventRepository = {
@@ -141,6 +144,24 @@ export const databaseEventRepository: EventRepository = {
       .orderBy(asc(ticketTypes.priceNgn), asc(ticketTypes.name));
 
     return toEventRecord(row, ticketRows.map(toEventTicketType));
+  },
+
+  async findPublishedEventSitemapEntries() {
+    return getDatabase()
+      .select({
+        slug: events.slug,
+        lastModified: events.updatedAt,
+      })
+      .from(events)
+      .innerJoin(organizers, eq(events.organizerId, organizers.id))
+      .where(
+        and(
+          eq(events.status, "published"),
+          eq(organizers.status, "verified"),
+          gte(events.startsAt, new Date()),
+        ),
+      )
+      .orderBy(desc(events.updatedAt), asc(events.slug));
   },
 };
 

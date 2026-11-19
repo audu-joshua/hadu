@@ -3,7 +3,10 @@ import { AppLoader } from "@/components/app-loader";
 import { CreateEventModal } from "@/features/events/components/create-event-modal";
 
 type CreateEventModalPageProps = {
-  searchParams: Promise<{ draft?: string | string[] }>;
+  searchParams: Promise<{
+    draft?: string | string[];
+    step?: string | string[];
+  }>;
 };
 
 export default function CreateEventModalPage({
@@ -28,11 +31,12 @@ export default function CreateEventModalPage({
 async function CreateEventModalContent({
   searchParams,
 }: CreateEventModalPageProps) {
-  const { draft } = await searchParams;
+  const { draft, step } = await searchParams;
   const draftId =
     typeof draft === "string" && isEventDraftId(draft) ? draft : undefined;
+  const initialStep = step === "2" ? 2 : step === "3" ? 3 : 1;
 
-  return <CreateEventModal draftId={draftId} />;
+  return <CreateEventModal draftId={draftId} initialStep={initialStep} />;
 }
 
 function isEventDraftId(value: string) {

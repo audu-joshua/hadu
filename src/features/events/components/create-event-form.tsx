@@ -8,13 +8,16 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
-  type KeyboardEvent,
 } from "react";
 import { ButtonSpinner } from "@/components/button-spinner";
 import { authClient } from "@/lib/auth/client";
 import { normalizeNigerianPhoneNumber } from "@/features/events/contact-validation";
 import { EVENT_CATEGORIES, type EventCategory } from "@/features/events/types";
-import { getYolaDateKey } from "@/features/events/date-utils";
+import {
+  formatEventDate,
+  formatNaira,
+  getYolaDateKey,
+} from "@/features/events/date-utils";
 import {
   EVENT_DRAFT_STORAGE_PREFIX,
   isCreateEventTicketDraft,
@@ -28,7 +31,6 @@ import {
 import { EventDatePicker } from "./event-date-picker";
 import { EventCreatorChrome } from "./event-creator-chrome";
 import { EventTimePicker } from "./event-time-picker";
-import { NigerianPhoneInput } from "./nigerian-phone-input";
 
 const MAX_POSTER_SIZE = 4 * 1024 * 1024;
 const ACCEPTED_POSTER_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -79,6 +81,7 @@ const emptySchedule: EventSchedule = {
 type CreateEventFormProps = {
   draftId?: string;
   initialDraft?: CreateEventDraft;
+  initialStep?: 1 | 2 | 3;
   closeHref?: string;
   onClose?: () => void;
 };
@@ -86,6 +89,7 @@ type CreateEventFormProps = {
 export function CreateEventForm({
   draftId,
   initialDraft,
+  initialStep = 1,
   closeHref,
   onClose,
 }: CreateEventFormProps) {
@@ -93,7 +97,7 @@ export function CreateEventForm({
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const closeRequestedRef = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(initialStep);
   const [today] = useState(() => getYolaDateKey(new Date()));
   const [details, setDetails] = useState<EventDetails>(() =>
     initialDraft
@@ -118,6 +122,13 @@ export function CreateEventForm({
         }
       : emptySchedule,
   );
+  const [isMultiDay, setIsMultiDay] = useState(
+    Boolean(
+      initialDraft?.endDate &&
+        initialDraft.startDate &&
+        initialDraft.endDate !== initialDraft.startDate,
+    ),
+  );
   const [ticketOptions, setTicketOptions] = useState<TicketFormValue[]>(() =>
     initialDraft?.ticketTypes?.length
       ? initialDraft.ticketTypes.map((ticket, index) =>
@@ -133,21 +144,14 @@ export function CreateEventForm({
     !draftId || Boolean(initialDraft),
   );
   const [organizerPhone, setOrganizerPhone] = useState<string | null>(null);
-  const [contactEmailEdited, setContactEmailEdited] = useState(false);
-  const [contactPhoneEdited, setContactPhoneEdited] = useState(false);
-  const [removeExistingPoster, setRemoveExistingPoster] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [contactAutofillNotice, setContactAutofillNotice] = useState<
     string | null
   >(null);
   const posterPreviewRef = useRef<string | null>(null);
-  const contactEmail = contactEmailEdited
-    ? details.contactEmail
-    : details.contactEmail || session?.user?.email || "";
-  const contactPhone = contactPhoneEdited
-    ? details.contactPhone
-    : details.contactPhone || organizerPhone || "";
+  const contactEmail = details.contactEmail || session?.user?.email || "";
+  const contactPhone = details.contactPhone || organizerPhone || "";
 
   useEffect(() => {
     if (
@@ -177,7 +181,7 @@ export function CreateEventForm({
       .catch(() => {
         if (!cancelled) {
           setContactAutofillNotice(
-            "We could not load your saved organizer phone. Enter the event contact number below.",
+            "We could not load your saved organizer phone. Add a contact number in the preview step.",
           );
         }
       });
@@ -232,6 +236,13 @@ export function CreateEventForm({
           venueName: parsed.venueName,
           venueArea: parsed.venueArea,
         });
+        setIsMultiDay(
+          Boolean(
+            parsed.endDate &&
+              parsed.startDate &&
+              parsed.endDate !== parsed.startDate,
+          ),
+        );
         setTicketOptions(
           parsed.ticketTypes?.length
             ? parsed.ticketTypes.map((ticket, index) =>
@@ -280,6 +291,10 @@ export function CreateEventForm({
   function handleDetailsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    if (!posterPreview) {
+      setErrorMessage("Add a cover image before continuing.");
+      return;
+    }
     changeStep(2);
   }
 
@@ -292,18 +307,22 @@ export function CreateEventForm({
       return false;
     }
 
-    const hasEndDate = Boolean(schedule.endDate);
-    const hasEndTime = Boolean(schedule.endTime);
-    if (hasEndDate !== hasEndTime) {
-      setErrorMessage("Choose both an end date and time, or leave both blank.");
+    if (isMultiDay && (!schedule.endDate || !schedule.endTime)) {
+      setErrorMessage(
+        "Choose an end date and time for an event that runs over more than one day.",
+      );
       return false;
     }
 
-    const endsAt =
-      hasEndDate && hasEndTime
-        ? parseYolaDateTime(schedule.endDate, schedule.endTime)
-        : null;
-    if (hasEndDate && (!endsAt || endsAt <= startsAt)) {
+    const endDate = isMultiDay ? schedule.endDate : schedule.startDate;
+    const endsAt = schedule.endTime
+      ? parseYolaDateTime(endDate, schedule.endTime)
+      : null;
+    if (
+      (schedule.endTime && !endsAt) ||
+      (endsAt && endsAt <= startsAt) ||
+      (isMultiDay && schedule.endDate <= schedule.startDate)
+    ) {
       setErrorMessage("The event end time must be after its start time.");
       return false;
     }
@@ -332,20 +351,19 @@ export function CreateEventForm({
       return;
     }
 
-    const normalizedContactPhone =
-      normalizeNigerianPhoneNumber(contactPhone);
-    if (!normalizedContactPhone) {
-      setErrorMessage("Enter a valid 10-digit Nigerian phone number.");
-      return;
-    }
-
     const newDraftId = draftId ?? crypto.randomUUID();
-    let draft: CreateEventDraft = {
+    const draft: CreateEventDraft = {
       draftId: newDraftId,
       ...details,
       contactEmail,
-      contactPhone: normalizedContactPhone,
+      contactPhone:
+        normalizeNigerianPhoneNumber(contactPhone) ?? contactPhone.trim(),
       ...schedule,
+      endDate: isMultiDay
+        ? schedule.endDate
+        : schedule.endTime
+          ? schedule.startDate
+          : "",
       ticketTypes: validatedTickets,
       ...(initialDraft?.savedEvent
         ? { savedEvent: initialDraft.savedEvent }
@@ -354,31 +372,7 @@ export function CreateEventForm({
     setIsSaving(true);
 
     try {
-      if (draft.savedEvent) {
-        const requestBody = new FormData();
-        requestBody.append("event", JSON.stringify(draft));
-        if (posterFile) {
-          requestBody.append("poster", posterFile, posterFile.name);
-        }
-        if (removeExistingPoster) {
-          requestBody.append("removePoster", "true");
-        }
-
-        const response = await fetch(
-          `/api/v1/organizer/events/${encodeURIComponent(draft.savedEvent.id)}`,
-          { method: "PATCH", body: requestBody },
-        );
-        const result: unknown = await response.json();
-        if (!response.ok) {
-          throw new Error(getApiErrorMessage(result));
-        }
-
-        const savedEvent = parseSavedEvent(result);
-        if (!savedEvent) {
-          throw new Error("The event draft was not updated correctly.");
-        }
-        draft = { ...draft, savedEvent };
-      } else if (posterFile) {
+      if (posterFile) {
         await saveEventPosterDraft(newDraftId, posterFile);
       }
       if (closeRequestedRef.current) {
@@ -444,7 +438,6 @@ export function CreateEventForm({
     posterPreviewRef.current = previewUrl;
     setPosterPreview(previewUrl);
     setPosterFile(file);
-    setRemoveExistingPoster(false);
   }
 
   function clearPoster() {
@@ -454,7 +447,6 @@ export function CreateEventForm({
     }
     setPosterPreview(null);
     setPosterFile(null);
-    setRemoveExistingPoster(Boolean(initialDraft?.savedEvent?.posterImageUrl));
   }
 
   function closeEventCreator() {
@@ -462,282 +454,294 @@ export function CreateEventForm({
     onClose?.();
   }
 
+  const previewTickets = ticketOptions.map((ticket) => ({
+    isPaid: ticket.isPaid,
+    priceNgn: Number(ticket.priceNgn) || 0,
+  }));
+  const previousStep = () => {
+    setErrorMessage(null);
+    changeStep(step === 3 ? 2 : 1);
+  };
+
   return (
     <div className="event-creator">
       <EventCreatorChrome
         closeHref={onClose ? undefined : closeHref ?? "/"}
         closeLabel="Close event creator"
+        backLabel="Back to previous step"
         onClose={onClose ? closeEventCreator : undefined}
+        onBack={previousStep}
+        statusLabel={draftId ? "Draft saved" : "Private draft"}
         step={step}
       />
       <div className="event-creator-content" ref={contentRef}>
-        {step === 1 ? (
-          <section
-            className="event-creator-step event-creator-step-details"
-            key="event-details"
-          >
-            <h1>Tell us about your event.</h1>
-            <form className="event-creator-form" onSubmit={handleDetailsSubmit}>
-              <label className="create-event-field event-name-field">
-                <span>Event name</span>
-                <input
-                  autoComplete="off"
-                  maxLength={180}
-                  minLength={2}
-                  onChange={(event) => {
-                    const title = event.currentTarget.value;
-                    setDetails((current) => ({
-                      ...current,
-                      title,
-                    }));
-                  }}
-                  placeholder="e.g. Yola Creative Nights"
-                  required
-                  value={details.title}
-                />
-              </label>
-              <label className="create-event-field event-category-field">
-                <span>Category</span>
-                <EventCategoryPicker
-                  onChange={(category) =>
-                    setDetails((current) => ({ ...current, category }))
-                  }
-                  value={details.category}
-                />
-              </label>
-              <div className="event-contact-grid">
-                <label className="create-event-field">
-                  <span>Contact email</span>
-                  <input
-                    autoComplete="email"
-                    maxLength={254}
-                    onChange={(event) => {
-                      setContactEmailEdited(true);
-                      const contactEmail = event.currentTarget.value;
-                      setDetails((current) => ({ ...current, contactEmail }));
-                    }}
-                    placeholder="you@example.com"
-                    required
-                    type="email"
-                    value={contactEmail}
-                  />
-                </label>
-                <label className="create-event-field">
-                  <span>Contact phone</span>
-                  <NigerianPhoneInput
-                    id="event-contact-phone"
-                    onChange={(nationalNumber) => {
-                      setContactPhoneEdited(true);
-                      setDetails((current) => ({
-                        ...current,
-                        contactPhone: nationalNumber,
-                      }));
-                    }}
-                    required
-                    value={contactPhone}
-                  />
-                </label>
-              </div>
-              {contactAutofillNotice && (
-                <p className="create-event-contact-notice" role="status">
-                  {contactAutofillNotice}
-                </p>
-              )}
-              <label className="create-event-field event-about-field">
-                <span>About the event</span>
-                <textarea
-                  maxLength={5000}
-                  minLength={10}
-                  onChange={(event) => {
-                    const aboutEvent = event.currentTarget.value;
-                    setDetails((current) => ({
-                      ...current,
-                      aboutEvent,
-                    }));
-                  }}
-                  placeholder="What can people look forward to?"
-                  required
-                  rows={5}
-                  value={details.aboutEvent}
-                />
-              </label>
-              <div className="create-event-field event-poster-field">
-                <span>
-                  Event image <span className="optional-label">Optional</span>
-                </span>
-                <label className="event-poster-picker">
-                  {posterPreview ? (
-                    <>
-                      <Image
-                        alt=""
-                        className="event-poster-picker-image"
-                        height={480}
-                        src={posterPreview}
-                        unoptimized
-                        width={720}
-                      />
-                      <span className="event-poster-picker-copy">
-                        <strong>{posterFile?.name}</strong>
-                        <span>Choose a different image</span>
-                      </span>
-                    </>
-                  ) : (
-                    <span className="event-poster-picker-copy">
-                      <strong>Add an event poster or cover image</strong>
-                      <span>JPG, PNG or WebP · up to 4 MB</span>
-                    </span>
-                  )}
-                  <input
-                    accept="image/jpeg,image/png,image/webp"
-                    aria-label="Attach an event poster or cover image"
-                    onChange={handlePosterChange}
-                    type="file"
-                  />
-                </label>
-                {posterPreview && (
-                  <button
-                    className="event-poster-remove"
-                    onClick={clearPoster}
-                    type="button"
-                  >
-                    Remove image
-                  </button>
-                )}
-              </div>
-              <p className="event-creator-field-note">
-                Your image stays in this browser until you sign in and save the
-                event.
-              </p>
-              <div className="event-creator-actions">
-                <span />
-                <button className="button-primary" type="submit">
-                  Continue
-                  <ChevronRight />
-                </button>
-              </div>
-            </form>
-          </section>
-        ) : step === 2 ? (
-          <section className="event-creator-step" key="event-dates">
-            <h1>Where and when?</h1>
-            <form className="event-creator-form" onSubmit={handleScheduleSubmit}>
-              <div className="event-creator-date-grid">
-                <div className="create-event-field">
-                  <EventDatePicker
-                    id="event-start-date"
-                    label="Start date"
-                    minDate={today}
-                    onChange={(startDate) =>
-                      setSchedule((current) => ({ ...current, startDate }))
-                    }
-                    value={schedule.startDate}
+        <div className="event-creator-workspace">
+          <div className="event-creator-main">
+            {step === 1 ? (
+              <section
+                className="event-creator-step event-creator-step-details"
+                key="event-details"
+              >
+                <p className="section-kicker">The basics</p>
+                <h1>Let’s start with the basics.</h1>
+                <div className="event-creator-mobile-preview">
+                  <EventLivePreviewCard
+                    category={details.category}
+                    endDate={schedule.endDate}
+                    endTime={schedule.endTime}
+                    interactive
+                    onClearPoster={clearPoster}
+                    onPosterChange={handlePosterChange}
+                    posterPreview={posterPreview}
+                    startDate={schedule.startDate}
+                    startTime={schedule.startTime}
+                    tickets={previewTickets}
+                    title={details.title}
+                    venueArea={schedule.venueArea}
+                    venueName={schedule.venueName}
                   />
                 </div>
-                <div className="create-event-field event-time-field">
-                  <EventTimePicker
-                    id="event-start-time"
-                    label="Start time"
-                    onChange={(startTime) =>
-                      setSchedule((current) => ({ ...current, startTime }))
-                    }
-                    value={schedule.startTime}
-                  />
-                </div>
-                <div className="create-event-field">
-                  <EventDatePicker
-                    id="event-end-date"
-                    label="End date (optional)"
-                    minDate={schedule.startDate || today}
-                    allowClear
-                    onChange={(endDate) =>
-                      setSchedule((current) => ({ ...current, endDate }))
-                    }
-                    value={schedule.endDate}
-                  />
-                </div>
-                <div className="create-event-field event-time-field">
-                  <EventTimePicker
-                    id="event-end-time"
-                    label="End time (optional)"
-                    allowClear
-                    onChange={(endTime) =>
-                      setSchedule((current) => ({ ...current, endTime }))
-                    }
-                    value={schedule.endTime}
-                  />
-                </div>
-              </div>
-              <label className="create-event-field">
-                <span>Venue</span>
-                <input
-                  autoComplete="off"
-                  maxLength={180}
-                  minLength={2}
-                  onChange={(event) => {
-                    const venueName = event.currentTarget.value;
-                    setSchedule((current) => ({
-                      ...current,
-                      venueName,
-                    }));
-                  }}
-                  placeholder="Venue name"
-                  required
-                  value={schedule.venueName}
-                />
-              </label>
-              <label className="create-event-field">
-                <span>Area in Yola</span>
-                <input
-                  autoComplete="address-level2"
-                  maxLength={120}
-                  minLength={2}
-                  onChange={(event) => {
-                    const venueArea = event.currentTarget.value;
-                    setSchedule((current) => ({
-                      ...current,
-                      venueArea,
-                    }));
-                  }}
-                  placeholder="e.g. Jimeta"
-                  required
-                  value={schedule.venueArea}
-                />
-              </label>
-              {errorMessage && (
-                <p className="auth-error" role="alert">
-                  {errorMessage}
-                </p>
-              )}
-              <div className="event-creator-actions">
-                <button
-                  className="button-secondary"
-                  onClick={() => {
-                    setErrorMessage(null);
-                    changeStep(1);
-                  }}
-                  type="button"
+                <form
+                  className="event-creator-form"
+                  id="event-details-form"
+                  onSubmit={handleDetailsSubmit}
                 >
-                  Back
-                </button>
-                <button className="button-primary" type="submit">
-                  Continue to tickets
-                  <ChevronRight />
-                </button>
-              </div>
-            </form>
-          </section>
-        ) : (
-          <section className="event-creator-step" key="event-tickets">
-            <p className="section-kicker">Tickets and pricing</p>
-            <h1>Set up your tickets.</h1>
-            <p className="event-creator-description">
-              Add ticket options now. Payment setup for paid events can wait
-              until you create an account.
-            </p>
-            <form className="event-creator-form" onSubmit={handleTicketSubmit}>
+                  <label className="create-event-field event-name-field">
+                    <span>Event name</span>
+                    <input
+                      autoComplete="off"
+                      maxLength={180}
+                      minLength={2}
+                      onChange={(event) => {
+                        const title = event.currentTarget.value;
+                        setDetails((current) => ({
+                          ...current,
+                          title,
+                        }));
+                      }}
+                      placeholder="e.g. Yola Creative Nights"
+                      required
+                      value={details.title}
+                    />
+                  </label>
+                  <label className="create-event-field event-category-field">
+                    <span>Category</span>
+                    <EventCategoryPicker
+                      onChange={(category) =>
+                        setDetails((current) => ({ ...current, category }))
+                      }
+                      value={details.category}
+                    />
+                  </label>
+                  <label className="create-event-field event-about-field">
+                    <span>About the event</span>
+                    <textarea
+                      maxLength={5000}
+                      minLength={10}
+                      onChange={(event) => {
+                        const aboutEvent = event.currentTarget.value;
+                        setDetails((current) => ({
+                          ...current,
+                          aboutEvent,
+                        }));
+                      }}
+                      placeholder="What can people look forward to?"
+                      required
+                      rows={5}
+                      value={details.aboutEvent}
+                    />
+                  </label>
+                  {errorMessage && (
+                    <p className="auth-error" role="alert">
+                      {errorMessage}
+                    </p>
+                  )}
+                  <div className="event-creator-actions">
+                    <span />
+                    <button className="button-primary" type="submit">
+                      Continue
+                      <ChevronRight />
+                    </button>
+                  </div>
+                </form>
+              </section>
+            ) : step === 2 ? (
+              <section className="event-creator-step" key="event-dates">
+                <p className="section-kicker">When and where</p>
+                <h1>Where and when?</h1>
+                <form
+                  className="event-creator-form event-schedule-form"
+                  id="event-schedule-form"
+                  onSubmit={handleScheduleSubmit}
+                >
+                  <div
+                    className={`event-schedule-date-grid${isMultiDay ? " is-multi-day" : ""}`}
+                  >
+                    <div className="create-event-field">
+                      <EventDatePicker
+                        id="event-start-date"
+                        label="Date"
+                        minDate={today}
+                        onChange={(startDate) =>
+                          setSchedule((current) => ({
+                            ...current,
+                            startDate,
+                            endDate:
+                              !isMultiDay && current.endTime
+                                ? startDate
+                                : current.endDate,
+                          }))
+                        }
+                        value={schedule.startDate}
+                      />
+                    </div>
+                    {isMultiDay && (
+                      <div className="create-event-field">
+                        <EventDatePicker
+                          id="event-end-date"
+                          label="End date"
+                          minDate={schedule.startDate || today}
+                          onChange={(endDate) =>
+                            setSchedule((current) => ({ ...current, endDate }))
+                          }
+                          value={schedule.endDate}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <label className="event-multi-day-toggle">
+                    <input
+                      checked={isMultiDay}
+                      onChange={(event) => {
+                        const checked = event.currentTarget.checked;
+                        setIsMultiDay(checked);
+                        if (!checked) {
+                          setSchedule((current) => ({
+                            ...current,
+                            endDate: current.endTime ? current.startDate : "",
+                            endTime: "",
+                          }));
+                        } else {
+                          setSchedule((current) => ({
+                            ...current,
+                            endDate: "",
+                          }));
+                        }
+                      }}
+                      type="checkbox"
+                    />
+                    <span>This event runs over more than one day</span>
+                  </label>
+                  <div className="event-schedule-time-grid">
+                    <div className="create-event-field event-time-field">
+                      <EventTimePicker
+                        id="event-start-time"
+                        label="Starts at"
+                        onChange={(startTime) =>
+                          setSchedule((current) => ({ ...current, startTime }))
+                        }
+                        value={schedule.startTime}
+                      />
+                    </div>
+                    <div className="create-event-field event-time-field">
+                      <EventTimePicker
+                        id="event-end-time"
+                        label={
+                          isMultiDay ? "Ends at" : "Ends at (optional)"
+                        }
+                        allowClear={!isMultiDay}
+                        onChange={(endTime) =>
+                          setSchedule((current) => ({
+                            ...current,
+                            endTime,
+                            endDate: isMultiDay
+                              ? current.endDate
+                              : endTime
+                                ? current.startDate
+                                : "",
+                          }))
+                        }
+                        value={schedule.endTime}
+                      />
+                    </div>
+                  </div>
+                  <div className="event-schedule-venue-grid">
+                    <label className="create-event-field">
+                      <span>Venue</span>
+                      <input
+                        autoComplete="off"
+                        maxLength={180}
+                        minLength={2}
+                        onChange={(event) => {
+                          const venueName = event.currentTarget.value;
+                          setSchedule((current) => ({
+                            ...current,
+                            venueName,
+                          }));
+                        }}
+                        placeholder="e.g. Karewa"
+                        required
+                        value={schedule.venueName}
+                      />
+                    </label>
+                    <label className="create-event-field">
+                      <span>Area in Yola</span>
+                      <input
+                        autoComplete="address-level2"
+                        maxLength={120}
+                        minLength={2}
+                        onChange={(event) => {
+                          const venueArea = event.currentTarget.value;
+                          setSchedule((current) => ({
+                            ...current,
+                            venueArea,
+                          }));
+                        }}
+                        placeholder="e.g. Jimeta"
+                        required
+                        value={schedule.venueArea}
+                      />
+                    </label>
+                  </div>
+                  {errorMessage && (
+                    <p className="auth-error" role="alert">
+                      {errorMessage}
+                    </p>
+                  )}
+                  <div className="event-creator-actions">
+                    <button
+                      className="button-secondary"
+                      onClick={previousStep}
+                      type="button"
+                    >
+                      Back
+                    </button>
+                    <button className="button-primary" type="submit">
+                      Continue to tickets
+                      <ChevronRight />
+                    </button>
+                  </div>
+                </form>
+              </section>
+            ) : (
+              <section className="event-creator-step" key="event-tickets">
+                <p className="section-kicker">Tickets and pricing</p>
+                <h1>Set up your tickets.</h1>
+                <p className="event-creator-description">
+                  Add ticket options now. Payment setup for paid events can wait
+                  until you create an account.
+                </p>
+                <form
+                  className="event-creator-form"
+                  id="event-tickets-form"
+                  onSubmit={handleTicketSubmit}
+                >
               <div className="event-ticket-list">
                 {ticketOptions.map((ticket, index) => (
-                  <fieldset className="event-ticket-card" key={ticket.id}>
+                  <fieldset
+                    className={`event-ticket-card${ticket.isPaid ? " is-paid" : ""}`}
+                    key={ticket.id}
+                  >
                     <legend>Ticket {index + 1}</legend>
                     <div className="event-ticket-card-header">
                       <label className="create-event-field">
@@ -784,35 +788,35 @@ export function CreateEventForm({
                             Paid
                           </button>
                         </div>
-                        {ticket.isPaid ? (
-                          <label className="create-event-field">
-                            <span>Price (₦)</span>
-                            <input
-                              inputMode="numeric"
-                              max="2147483647"
-                              min="1"
-                              onChange={(event) =>
-                                updateTicket(
-                                  index,
-                                  "priceNgn",
-                                  event.currentTarget.value,
-                                )
-                              }
-                              placeholder="5000"
-                              required
-                              step="1"
-                              type="number"
-                              value={ticket.priceNgn}
-                            />
-                          </label>
-                        ) : (
-                          <p className="event-ticket-free-note">
-                            No payment setup needed for free tickets.
-                          </p>
-                        )}
                       </div>
                     </div>
                     <div className="event-ticket-order-grid">
+                      {ticket.isPaid ? (
+                        <label className="create-event-field">
+                          <span>Price (₦)</span>
+                          <input
+                            inputMode="numeric"
+                            max="2147483647"
+                            min="1"
+                            onChange={(event) =>
+                              updateTicket(
+                                index,
+                                "priceNgn",
+                                event.currentTarget.value,
+                              )
+                            }
+                            placeholder="5000"
+                            required
+                            step="1"
+                            type="number"
+                            value={ticket.priceNgn}
+                          />
+                        </label>
+                      ) : (
+                        <p className="event-ticket-free-note">
+                          No payment setup needed for free tickets.
+                        </p>
+                      )}
                       <label className="create-event-field">
                         <span>Quantity available</span>
                         <input
@@ -938,10 +942,7 @@ export function CreateEventForm({
               <div className="event-creator-actions">
                 <button
                   className="button-secondary"
-                  onClick={() => {
-                    setErrorMessage(null);
-                    changeStep(2);
-                  }}
+                  onClick={previousStep}
                   type="button"
                 >
                   Back
@@ -961,13 +962,64 @@ export function CreateEventForm({
                   )}
                 </button>
               </div>
-            </form>
-          </section>
-        )}
-        {step === 1 && errorMessage && (
-          <p className="auth-error" role="alert">
-            {errorMessage}
-          </p>
+                </form>
+              </section>
+            )}
+          </div>
+          <aside className="event-creator-live-preview">
+            <p className="section-kicker">Live preview</p>
+            <EventLivePreviewCard
+              category={details.category}
+              endDate={schedule.endDate}
+              endTime={schedule.endTime}
+              interactive={step === 1}
+              onClearPoster={clearPoster}
+              onPosterChange={handlePosterChange}
+              posterPreview={posterPreview}
+              startDate={schedule.startDate}
+              startTime={schedule.startTime}
+              tickets={previewTickets}
+              title={details.title}
+              venueArea={schedule.venueArea}
+              venueName={schedule.venueName}
+            />
+            <p className="event-creator-preview-note">
+              This is how your event will look on Hadu.
+            </p>
+            {contactAutofillNotice && (
+              <p className="create-event-contact-notice" role="status">
+                {contactAutofillNotice}
+              </p>
+            )}
+          </aside>
+        </div>
+      </div>
+      <div className="event-creator-mobile-actions">
+        {step === 3 && isSaving ? (
+          <button
+            className="button-primary"
+            disabled
+            form="event-tickets-form"
+            type="submit"
+          >
+            <ButtonSpinner label="Preparing event preview" />
+          </button>
+        ) : (
+          <button
+            className="button-primary"
+            disabled={step === 3 && isSaving}
+            form={
+              step === 1
+                ? "event-details-form"
+                : step === 2
+                  ? "event-schedule-form"
+                  : "event-tickets-form"
+            }
+            type="submit"
+          >
+            {step === 3 ? "Preview your event" : "Continue"}
+            <ChevronRight />
+          </button>
         )}
       </div>
     </div>
@@ -1024,55 +1076,6 @@ function toTicketFormValue(
     minPerOrder: String(ticket.minPerOrder),
     maxPerOrder: String(ticket.maxPerOrder),
   };
-}
-
-function parseSavedEvent(value: unknown): CreateEventDraft["savedEvent"] | null {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    !("data" in value) ||
-    typeof value.data !== "object" ||
-    value.data === null
-  ) {
-    return null;
-  }
-
-  const data = value.data;
-  if (
-    !("id" in data) ||
-    typeof data.id !== "string" ||
-    !("slug" in data) ||
-    typeof data.slug !== "string" ||
-    !("status" in data) ||
-    (data.status !== "draft" && data.status !== "changes_requested") ||
-    !("posterImageUrl" in data) ||
-    (typeof data.posterImageUrl !== "string" && data.posterImageUrl !== null)
-  ) {
-    return null;
-  }
-
-  return {
-    id: data.id,
-    slug: data.slug,
-    status: data.status,
-    posterImageUrl: data.posterImageUrl,
-  };
-}
-
-function getApiErrorMessage(value: unknown) {
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "error" in value &&
-    typeof value.error === "object" &&
-    value.error !== null &&
-    "message" in value.error &&
-    typeof value.error.message === "string"
-  ) {
-    return value.error.message;
-  }
-
-  return "We could not update your event draft. Please try again.";
 }
 
 function validateTicketOptions(
@@ -1141,125 +1144,139 @@ function EventCategoryPicker({
   onChange: (value: EventCategory) => void;
   value: EventCategory;
 }) {
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(
-    EVENT_CATEGORIES.indexOf(value),
+  return (
+    <div aria-label="Event category" className="event-category-picker" role="group">
+      {EVENT_CATEGORIES.map((category) => (
+        <button
+          aria-pressed={value === category}
+          className="event-category-option"
+          key={category}
+          onClick={() => onChange(category)}
+          type="button"
+        >
+          {category}
+        </button>
+      ))}
+    </div>
   );
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+}
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+type EventLivePreviewCardProps = {
+  category: EventCategory;
+  endDate: string;
+  endTime: string;
+  interactive: boolean;
+  onClearPoster: () => void;
+  onPosterChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  posterPreview: string | null;
+  startDate: string;
+  startTime: string;
+  tickets: Array<{ isPaid: boolean; priceNgn: number }>;
+  title: string;
+  venueArea: string;
+  venueName: string;
+};
 
-    function handlePointerDown(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        !pickerRef.current?.contains(event.target)
-      ) {
-        setOpen(false);
-      }
-    }
+function EventLivePreviewCard({
+  category,
+  endDate,
+  endTime,
+  interactive,
+  onClearPoster,
+  onPosterChange,
+  posterPreview,
+  startDate,
+  startTime,
+  tickets,
+  title,
+  venueArea,
+  venueName,
+}: EventLivePreviewCardProps) {
+  const startsAt = startDate
+    ? parseYolaDateTime(startDate, startTime || "12:00")
+    : null;
+  const endsAt =
+    endDate && endTime ? parseYolaDateTime(endDate, endTime) : null;
+  const eventDate = startsAt
+    ? formatEventDate(startsAt.toISOString())
+    : "[Date]";
+  const venue = [venueName || "[Venue]", venueArea]
+    .filter(Boolean)
+    .join(", ");
+  const paidPrices = tickets
+    .filter((ticket) => ticket.isPaid && ticket.priceNgn > 0)
+    .map((ticket) => ticket.priceNgn);
+  const priceLabel = paidPrices.length
+    ? `From ${formatNaira(Math.min(...paidPrices))}`
+    : "Free";
 
-    document.addEventListener("pointerdown", handlePointerDown);
-    optionRefs.current[activeIndex]?.focus();
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [activeIndex, open]);
-
-  function openAt(index: number) {
-    const nextIndex = Math.max(0, Math.min(index, EVENT_CATEGORIES.length - 1));
-    setActiveIndex(nextIndex);
-    setOpen(true);
-  }
-
-  function handleTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      openAt(EVENT_CATEGORIES.indexOf(value) + 1);
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      openAt(EVENT_CATEGORIES.indexOf(value) - 1);
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openAt(EVENT_CATEGORIES.indexOf(value));
-    }
-  }
-
-  function handleOptionKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((current) => {
-        const direction = event.key === "ArrowDown" ? 1 : -1;
-        return (
-          (current + direction + EVENT_CATEGORIES.length) %
-          EVENT_CATEGORIES.length
-        );
-      });
-    } else if (event.key === "Home" || event.key === "End") {
-      event.preventDefault();
-      setActiveIndex(
-        event.key === "Home" ? 0 : EVENT_CATEGORIES.length - 1,
-      );
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      setOpen(false);
-      triggerRef.current?.focus();
-    }
-  }
+  const cover = (
+    <>
+      {posterPreview ? (
+        <Image
+          alt=""
+          className="event-live-preview-image"
+          fill
+          sizes="(max-width: 760px) 100vw, 420px"
+          src={posterPreview}
+          unoptimized
+        />
+      ) : (
+        <span className="event-live-preview-placeholder">
+          {interactive ? (
+            <>
+              <ImageIcon />
+              <strong>Add a cover image</strong>
+              <span>
+                <b>Required</b> · JPG, PNG or WebP, up to 4 MB
+              </span>
+            </>
+          ) : (
+            "[Cover image]"
+          )}
+        </span>
+      )}
+      {interactive && (
+        <input
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Add a required event cover image"
+          onChange={onPosterChange}
+          type="file"
+        />
+      )}
+    </>
+  );
 
   return (
-    <div className="event-category-picker" ref={pickerRef}>
-      <button
-        aria-controls="event-category-options"
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        className="event-category-trigger"
-        onClick={() => {
-          if (open) {
-            setOpen(false);
-          } else {
-            openAt(EVENT_CATEGORIES.indexOf(value));
-          }
-        }}
-        onKeyDown={handleTriggerKeyDown}
-        ref={triggerRef}
-        type="button"
-      >
-        {value}
-        <ChevronDown />
-      </button>
-      {open && (
-        <div
-          aria-label="Event category"
-          className="event-category-options"
-          id="event-category-options"
-          onKeyDown={handleOptionKeyDown}
-          role="listbox"
+    <div
+      aria-label={`${category} event preview`}
+      className="event-live-preview-card"
+    >
+      {interactive ? (
+        <label className="event-live-preview-cover is-editable">{cover}</label>
+      ) : (
+        <div className="event-live-preview-cover">{cover}</div>
+      )}
+      <div className="event-live-preview-details">
+        <h2>{title || "Your event name"}</h2>
+        <p>
+          {eventDate}
+          {endsAt && startsAt && getYolaDateKey(endsAt) !== getYolaDateKey(startsAt)
+            ? ` – ${formatEventDate(endsAt.toISOString())}`
+            : ""}
+          {" · "}
+          {venue}, Yola
+        </p>
+        <span className="event-live-preview-price">{priceLabel}</span>
+      </div>
+      {interactive && posterPreview && (
+        <button
+          className="event-poster-remove event-live-preview-remove"
+          onClick={onClearPoster}
+          type="button"
         >
-          {EVENT_CATEGORIES.map((category, index) => (
-            <button
-              aria-selected={value === category}
-              className="event-category-option"
-              key={category}
-              onClick={() => {
-                onChange(category);
-                setOpen(false);
-                triggerRef.current?.focus();
-              }}
-              ref={(node) => {
-                optionRefs.current[index] = node;
-              }}
-              role="option"
-              tabIndex={activeIndex === index ? 0 : -1}
-              type="button"
-            >
-              {category}
-              {value === category && <span aria-hidden="true">✓</span>}
-            </button>
-          ))}
-        </div>
+          Remove image
+        </button>
       )}
     </div>
   );
@@ -1328,10 +1345,12 @@ function ChevronRight() {
   );
 }
 
-function ChevronDown() {
+function ImageIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m3.5 6 4.5 4.5L12.5 6" />
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3.5" y="4" width="17" height="16" rx="3" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="m5 17 5-5 3 3 2-2 4 4" />
     </svg>
   );
 }

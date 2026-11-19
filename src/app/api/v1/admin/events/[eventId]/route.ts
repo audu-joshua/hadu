@@ -73,6 +73,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       .where(and(eq(events.id, eventId), eq(events.status, "pending_review")))
       .returning({
         id: events.id,
+        slug: events.slug,
         title: events.title,
         contactEmail: events.contactEmail,
       });
@@ -107,6 +108,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         decision: decision.status,
         email: contactEmail,
         eventId: updatedEvent.id,
+        eventSlug: updatedEvent.slug,
         note: body.note || null,
         title: updatedEvent.title,
       }),

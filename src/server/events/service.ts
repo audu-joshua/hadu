@@ -22,3 +22,7 @@ export async function getPublishedEventBySlug(
 ): Promise<EventRecord | null> {
   return databaseEventRepository.findPublishedEventBySlug(slug);
 }
+
+export async function getPublishedEventSitemapEntries() {
+  return databaseEventRepository.findPublishedEventSitemapEntries();
+}

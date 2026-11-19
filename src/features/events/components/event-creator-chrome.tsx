@@ -7,6 +7,8 @@ type EventCreatorChromeProps = {
   backLabel?: string;
   closeHref?: string;
   closeLabel?: string;
+  mobileBackHref?: string;
+  statusLabel?: string;
   onClose?: () => void;
   onBack?: () => void;
 };
@@ -24,10 +26,13 @@ export function EventCreatorChrome({
   backLabel,
   closeHref,
   closeLabel = "Close event creator",
+  mobileBackHref,
+  statusLabel = "Draft saved",
   onClose,
   onBack,
 }: EventCreatorChromeProps) {
   const isCloseLayout = Boolean(closeHref || onClose);
+  const mobileBackTarget = mobileBackHref ?? backHref;
 
   return (
     <>
@@ -35,56 +40,92 @@ export function EventCreatorChrome({
         className={`event-creator-topbar${isCloseLayout ? " is-close-layout" : ""}`}
       >
         {isCloseLayout ? (
-          <>
-            <Link aria-label="hadu home" className="event-creator-brand" href="/">
-              <HaduWordmark />
-            </Link>
-            <span className="event-creator-counter">Step {step} of 4</span>
-            {closeHref ? (
-              <Link
-                aria-label={closeLabel}
-                className="event-creator-close"
-                href={closeHref}
-              >
-                <CloseIcon />
-              </Link>
-            ) : (
-              <button
-                aria-label={closeLabel}
-                className="event-creator-close"
-                onClick={onClose}
-                type="button"
-              >
-                <CloseIcon />
-              </button>
-            )}
-          </>
+          <Link aria-label="hadu home" className="event-creator-brand" href="/">
+            <HaduWordmark />
+          </Link>
+        ) : backHref ? (
+          <Link
+            aria-label={backLabel}
+            className="event-creator-back event-creator-desktop-back"
+            href={backHref}
+          >
+            <ChevronLeft />
+          </Link>
         ) : (
-          <>
-            {backHref ? (
-              <Link
-                aria-label={backLabel}
-                className="event-creator-back"
-                href={backHref}
-              >
-                <ChevronLeft />
-              </Link>
-            ) : (
-              <button
-                aria-label={backLabel}
-                className="event-creator-back"
-                onClick={onBack}
-                type="button"
-              >
-                <ChevronLeft />
-              </button>
-            )}
-            <Link aria-label="hadu home" className="event-creator-brand" href="/">
-              <HaduWordmark />
-            </Link>
-            <span className="event-creator-counter">Step {step} of 4</span>
-          </>
+          <button
+            aria-label={backLabel}
+            className="event-creator-back event-creator-desktop-back"
+            onClick={onBack}
+            type="button"
+          >
+            <ChevronLeft />
+          </button>
         )}
+        <span className="event-creator-status">
+          <CheckIcon />
+          {statusLabel}
+        </span>
+        {closeHref ? (
+          <Link
+            aria-label={closeLabel}
+            className="event-creator-close event-creator-desktop-close"
+            href={closeHref}
+          >
+            <CloseIcon />
+          </Link>
+        ) : (
+          <button
+            aria-label={closeLabel}
+            className="event-creator-close event-creator-desktop-close"
+            onClick={onClose}
+            type="button"
+          >
+            <CloseIcon />
+          </button>
+        )}
+        {step === 1 ? (
+          closeHref ? (
+            <Link
+              aria-label={closeLabel}
+              className="event-creator-mobile-back"
+              href={closeHref}
+            >
+              <CloseIcon />
+            </Link>
+          ) : (
+            <button
+              aria-label={closeLabel}
+              className="event-creator-mobile-back"
+              onClick={onClose}
+              type="button"
+            >
+              <CloseIcon />
+            </button>
+          )
+        ) : mobileBackTarget ? (
+          <Link
+            aria-label={backLabel}
+            className="event-creator-mobile-back"
+            href={mobileBackTarget}
+          >
+            <ChevronLeft />
+          </Link>
+        ) : (
+          <button
+            aria-label={backLabel}
+            className="event-creator-mobile-back"
+            onClick={onBack}
+            type="button"
+          >
+            <ChevronLeft />
+          </button>
+        )}
+        <span className="event-creator-mobile-counter">
+          Step {step} of 4 · {steps[step - 1]}
+        </span>
+        <span aria-hidden="true" className="event-creator-mobile-check">
+          <CheckIcon />
+        </span>
       </header>
       <div
         aria-label={`Event creation progress: step ${step} of 4`}
@@ -94,7 +135,18 @@ export function EventCreatorChrome({
         className="event-creator-progress"
         role="progressbar"
       >
-        <span style={{ width: `${(step / 4) * 100}%` }} />
+        {steps.map((label, index) => (
+          <span
+            className={
+              index < step - 1
+                ? "is-complete"
+                : index === step - 1
+                  ? "is-current"
+                  : ""
+            }
+            key={label}
+          />
+        ))}
       </div>
       <ol className="event-creator-steps" aria-label="Creation steps">
         {steps.map((label, index) => {
@@ -124,6 +176,14 @@ function CloseIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="m3.5 3.5 9 9m0-9-9 9" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m3.5 8.5 3 3 6-7" />
     </svg>
   );
 }
