@@ -4,11 +4,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppLoader } from "@/components/app-loader";
+import styles from "./dashboard.module.css";
 import { DashboardHeader } from "@/features/dashboard/components/dashboard-header";
 import { DashboardNavigation } from "@/features/dashboard/components/dashboard-navigation";
 import { buildDashboardNotifications } from "@/features/dashboard/dashboard-notifications";
-import { OrganizerContactForm } from "@/features/dashboard/components/organizer-contact-form";
-import { OrganizerPayoutForm } from "@/features/dashboard/components/organizer-payout-form";
 import { SubmitEventAction } from "@/features/dashboard/components/submit-event-action";
 import { getCreateEventReturnPath } from "@/features/auth/return-path";
 import { formatEventDate, formatEventTime } from "@/features/events/date-utils";
@@ -130,7 +129,10 @@ async function DashboardContent({
 
           {canManageEvents ? (
             <>
-              <section aria-label="Event overview" className="dashboard-stats">
+              <section
+                aria-label="Event overview"
+                className={`dashboard-stats ${styles.stats}`}
+              >
                 <DashboardStat label="Your events" value={counts.total} />
                 <DashboardStat label="Upcoming" value={counts.upcoming} />
                 <DashboardStat label="In review" value={counts.inReview} />
@@ -138,51 +140,8 @@ async function DashboardContent({
               </section>
 
               <section
-                aria-labelledby="dashboard-contact-heading"
-                className="dashboard-profile-section"
-                id="organizer-profile-section"
-              >
-                <div className="dashboard-section-heading">
-                  <div>
-                    <p className="section-kicker">Organizer profile</p>
-                    <h2 id="dashboard-contact-heading">Contact & payout details</h2>
-                  </div>
-                  <span>Updates are verified before payout changes</span>
-                </div>
-                <p className="dashboard-profile-description">
-                  Save a phone number for your organizer profile. We’ll prefill
-                  it when you create an event, and you can change it for
-                  individual events.
-                </p>
-                <div className="dashboard-profile-grid">
-                  {dashboard.memberships
-                    .filter(
-                      ({ role }) => role === "owner" || role === "admin",
-                    )
-                    .map((membership) => (
-                      <div className="dashboard-organizer-settings" key={membership.organizerId}>
-                        <OrganizerContactForm
-                          initialPhone={membership.organizerContactPhone}
-                          organizerId={membership.organizerId}
-                          organizerName={membership.organizerName}
-                        />
-                        <OrganizerPayoutForm
-                          hasPaystackSubaccount={membership.hasPaystackSubaccount}
-                          initialAccountLastFour={membership.payoutAccountNumberLastFour}
-                          initialAccountName={membership.payoutAccountName}
-                          initialBankCode={membership.payoutBankCode}
-                          initialBankName={membership.payoutBankName}
-                          organizerId={membership.organizerId}
-                          organizerName={membership.organizerName}
-                        />
-                      </div>
-                    ))}
-                </div>
-              </section>
-
-              <section
                 aria-label="Organizer insights"
-                className="dashboard-insights"
+                className={`dashboard-insights ${styles.insights}`}
               >
                 <article className="dashboard-insight-card dashboard-sales-card">
                   <div className="dashboard-insight-heading">

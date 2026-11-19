@@ -169,6 +169,14 @@ export function DashboardNavigation({
           <p className="dashboard-nav-heading dashboard-nav-heading-spaced">
             Account
           </p>
+          <Link
+            aria-current={pathname.startsWith("/dashboard/profile") ? "page" : undefined}
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/profile") ? " is-active" : ""}`}
+            href="/dashboard/profile"
+          >
+            <ProfileIcon />
+            <span>Profile & payouts</span>
+          </Link>
           <Link className="dashboard-nav-item" href="/">
             <PublicSiteIcon />
             <span>View public site</span>
@@ -194,6 +202,15 @@ function PublicSiteIcon() {
     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
       <circle cx="10" cy="10" r="7" />
       <path d="M3 10h14M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14" />
+    </svg>
+  );
+}
+
+function ProfileIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="6.5" r="3" />
+      <path d="M4 17v-1a6 6 0 0 1 12 0v1H4Z" />
     </svg>
   );
 }
