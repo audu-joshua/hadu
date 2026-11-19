@@ -91,9 +91,9 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
               className={styles.sales}
             />
             <EarningsStat
-              label="Hadu platform fee"
-              value={`-${PLATFORM_FEE_PERCENT}%`}
-              className={styles.feeRate}
+              label="Confirmed payments"
+              value={earnings.summary.payments.toLocaleString("en-NG")}
+              className={styles.confirmedPayments}
             />
             <EarningsStat
               label="Estimated proceeds"
@@ -127,7 +127,6 @@ export default async function EarningsPage({ searchParams }: EarningsPageProps) 
                 <p className="section-kicker">Payment history</p>
                 <h2 id="earnings-transactions-heading">Recent transactions</h2>
               </div>
-              <span>{earnings.summary.payments.toLocaleString("en-NG")} payments</span>
             </div>
             {earnings.transactions.length > 0 ? (
               <div className={styles.tableScroll}>
