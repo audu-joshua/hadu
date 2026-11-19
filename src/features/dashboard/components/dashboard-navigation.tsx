@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { PricingMenuItem } from "@/features/pricing/components/pricing-menu-item";
+import styles from "./dashboard-navigation.module.css";
 
 export function DashboardNavigation({
   platformAdmin,
@@ -46,7 +47,7 @@ export function DashboardNavigation({
 
   return (
     <aside
-      className={`dashboard-sidebar${isMenuOpen ? " is-mobile-menu-open" : ""}`}
+      className={`dashboard-sidebar ${styles.sidebar}${isMenuOpen ? " is-mobile-menu-open" : ""}`}
     >
       <div className="dashboard-sidebar-top">
         <Link
@@ -100,10 +101,16 @@ export function DashboardNavigation({
             <span />
           </button>
         </div>
-        <div className="dashboard-sidebar-account">
-          <span className="dashboard-account-avatar" aria-hidden="true">
+        <div className={`dashboard-sidebar-account ${styles.account}`}>
+          <Link
+            aria-current={pathname.startsWith("/dashboard/profile") ? "page" : undefined}
+            aria-label={`Open profile and payout settings for ${userName}`}
+            className={`dashboard-account-avatar ${styles.avatarLink}`}
+            href="/dashboard/profile"
+            title="Open profile and payout settings"
+          >
             {userName.slice(0, 1).toUpperCase()}
-          </span>
+          </Link>
           <span className="dashboard-account-name">{userName}</span>
           <SignOutButton />
         </div>
