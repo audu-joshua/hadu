@@ -1,0 +1,6 @@
+@media (min-width: 921px) {
+  .hero.hero {
+    min-height: 560px;
+    padding: 56px;
+  }
+}

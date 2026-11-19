@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
+import styles from "./home-page.module.css";
 import { AppLoader } from "@/components/app-loader";
 import { EventBrowser } from "@/features/events/components/event-browser";
 import { UpcomingEventCarousel } from "@/features/events/components/upcoming-event-carousel";
@@ -57,7 +58,7 @@ async function HomeHeroContent({
   eventsPromise: Promise<EventRecord[]>;
 }) {
   const events = await eventsPromise;
-  return <HomeHero events={events.slice(0, 5)} />;
+  return <HomeHero events={events.slice(0, 4)} />;
 }
 
 function HomeHero({
@@ -68,26 +69,42 @@ function HomeHero({
   loading?: boolean;
 }) {
   return (
-    <div className="hero">
+    <div className={`hero ${styles.hero}`}>
       <div className="hero-copy">
-        <p className="eyebrow">Good things happen in Yola</p>
+        <p className="eyebrow">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M16 8.2c0 4.1-6 9.3-6 9.3S4 12.3 4 8.2a6 6 0 1 1 12 0Z" />
+            <circle cx="10" cy="8" r="2" />
+          </svg>
+          Your city. Your next thing.
+        </p>
         <h1 id="hero-title">
-          Your city.
+          Find what&apos;s on in
           <br />
-          Your <span>next thing.</span>
+          <span className="hero-yola">Yola.</span>
         </h1>
-        <p className="hero-description">
-          From live music to little local gems, find the moments worth
-          getting out for.
+        <p className="hero-description hero-description-desktop">
+          Live music, nightlife, workshops and community days. Pick an event,
+          grab your ticket, show up.
+        </p>
+        <p className="hero-description hero-description-mobile">
+          Pick an event, grab your ticket, show up.
         </p>
         <div className="hero-actions">
-          <Link className="button-primary" href="/events">
+          <Link className="hero-primary-action" href="/events">
             Explore events
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <path d="M3.5 10h13m-6-6 6 6-6 6" />
+            </svg>
           </Link>
-          <Link className="hero-secondary-action" href="/create-event">
-            I’m hosting an event
+          <Link className="hero-host-action" href="/create-event">
+            Host an event
           </Link>
         </div>
+        <p className="hero-benefits">
+          Guest checkout <span aria-hidden="true">·</span> Ticket on your phone
+          <span aria-hidden="true">·</span> Free to list your event
+        </p>
       </div>
       <div className="hero-art">
         <UpcomingEventCarousel events={events} loading={loading} />

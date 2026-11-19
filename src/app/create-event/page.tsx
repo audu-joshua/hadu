@@ -6,7 +6,10 @@ import { CreateEventForm } from "@/features/events/components/create-event-form"
 import { EventCreatorChrome } from "@/features/events/components/event-creator-chrome";
 
 type CreateEventPageProps = {
-  searchParams: Promise<{ draft?: string | string[] }>;
+  searchParams: Promise<{
+    draft?: string | string[];
+    step?: string | string[];
+  }>;
 };
 
 export const metadata: Metadata = {
@@ -28,13 +31,15 @@ async function CreateEventContent({
   searchParams,
 }: CreateEventPageProps) {
   await connection();
-  const { draft } = await searchParams;
+  const { draft, step } = await searchParams;
   const draftId =
     typeof draft === "string" && isUuid(draft) ? draft : undefined;
+  const initialStep =
+    step === "2" ? 2 : step === "3" ? 3 : 1;
 
   return (
     <main className="event-creator-shell">
-      <CreateEventForm draftId={draftId} />
+      <CreateEventForm draftId={draftId} initialStep={initialStep} />
     </main>
   );
 }
