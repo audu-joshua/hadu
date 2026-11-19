@@ -246,6 +246,7 @@ export async function notifyOrganizerOfEventReview(input: {
   decision: string;
   email: string;
   eventId: string;
+  eventSlug: string;
   note: string | null;
   title: string;
 }) {
@@ -261,7 +262,10 @@ export async function notifyOrganizerOfEventReview(input: {
   const note = input.note
     ? `<p style="color:#4d6478;line-height:1.7;"><strong>Review note:</strong> ${escapeEmailHtml(input.note)}</p>`
     : "";
-  const content = `<p style="color:#4d6478;line-height:1.7;">${escapeEmailHtml(input.title)} ${decisionCopy}.</p>${note}`;
+  const eventLink = input.decision === "published"
+    ? `<p style="margin:24px 0;"><a href="${escapeEmailHtml(`${getPublicAppUrl()}/events/${encodeURIComponent(input.eventSlug)}`)}" style="display:inline-block;padding:13px 20px;border-radius:999px;background:#0f6b6b;color:#fff;font-weight:700;">View event here</a></p>`
+    : "";
+  const content = `<p style="color:#4d6478;line-height:1.7;">${escapeEmailHtml(input.title)} ${decisionCopy}.</p>${note}${eventLink}`;
 
   await sendHaduEmail({
     to: input.email,
