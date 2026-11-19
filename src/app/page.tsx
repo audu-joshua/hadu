@@ -6,11 +6,15 @@ import { AppLoader } from "@/components/app-loader";
 import { EventBrowser } from "@/features/events/components/event-browser";
 import { UpcomingEventCarousel } from "@/features/events/components/upcoming-event-carousel";
 import type { EventRecord } from "@/features/events/types";
-import { getPublishedEvents } from "@/server/events/service";
+import {
+  getPublishedEvents,
+  getRecentlyPublishedEvents,
+} from "@/server/events/service";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export default function HomePage() {
   const eventsPromise = getHomeEvents();
+  const discoveryEventsPromise = getHomeDiscoveryEvents();
 
   return (
     <>
@@ -26,7 +30,7 @@ export default function HomePage() {
           </Suspense>
         </section>
         <Suspense fallback={<EventsLoading />}>
-          <EventDiscovery eventsPromise={eventsPromise} />
+          <EventDiscovery eventsPromise={discoveryEventsPromise} />
         </Suspense>
         <section className="organiser-banner" id="organisers">
           <div>
@@ -47,9 +51,14 @@ async function getHomeEvents(): Promise<EventRecord[]> {
   await connection();
   const { data } = await getPublishedEvents({
     page: 1,
-    pageSize: 100,
+    pageSize: 4,
   });
   return data;
+}
+
+async function getHomeDiscoveryEvents(): Promise<EventRecord[]> {
+  await connection();
+  return getRecentlyPublishedEvents(6);
 }
 
 async function HomeHeroContent({
@@ -121,7 +130,7 @@ async function EventDiscovery({
   const events = await eventsPromise;
   return (
     <>
-      <EventBrowser events={events.slice(0, 6)} showAllEventsLink />
+      <EventBrowser events={events} homePreview />
       <section aria-labelledby="how-hadu-works" className="home-how-section">
         <div className="home-how-intro">
           <p className="section-kicker">Good plans, made simple</p>
