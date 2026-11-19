@@ -4,6 +4,11 @@ import {
   isPlatformAdmin,
 } from "@/server/auth/authorization";
 import {
+  changeAdminEventAvailability,
+  deleteAdminEvent,
+  updateAdminEvent,
+} from "@/server/admin/event-management";
+import {
   attemptEmailNotification,
   notifyOrganizerOfEventReview,
 } from "@/server/email/notifications";
@@ -121,6 +126,45 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   });
 }
 
+export async function PUT(request: Request, { params }: RouteContext) {
+  const { eventId } = await params;
+  const authorization = await authorizeAdminMutation(request, eventId);
+  if ("response" in authorization) {
+    return authorization.response;
+  }
+
+  return updateAdminEvent(request, authorization.userId, eventId);
+}
+
+export async function POST(request: Request, { params }: RouteContext) {
+  const { eventId } = await params;
+  const authorization = await authorizeAdminMutation(request, eventId);
+  if ("response" in authorization) {
+    return authorization.response;
+  }
+
+  const action = await readManagementAction(request);
+  if (action === null) {
+    return apiError(400, "INVALID_ACTION", "Choose pause or resume.");
+  }
+
+  return changeAdminEventAvailability(
+    authorization.userId,
+    eventId,
+    action,
+  );
+}
+
+export async function DELETE(request: Request, { params }: RouteContext) {
+  const { eventId } = await params;
+  const authorization = await authorizeAdminMutation(request, eventId);
+  if ("response" in authorization) {
+    return authorization.response;
+  }
+
+  return deleteAdminEvent(authorization.userId, eventId);
+}
+
 async function readBody(request: Request) {
   try {
     const body: unknown = await request.json();
@@ -138,6 +182,67 @@ async function readBody(request: Request) {
     }
 
     return { decision: body.decision, note: body.note.trim() };
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof TypeError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function authorizeAdminMutation(request: Request, eventId: string) {
+  if (!isSameOriginRequest(request)) {
+    return {
+      response: apiError(
+        403,
+        "ORIGIN_NOT_ALLOWED",
+        "This request origin is not allowed.",
+      ),
+    };
+  }
+  if (!isUuid(eventId)) {
+    return {
+      response: apiError(
+        400,
+        "INVALID_EVENT_ID",
+        "The event identifier is invalid.",
+      ),
+    };
+  }
+
+  const user = await getRequestUser(request);
+  if (!user) {
+    return {
+      response: apiError(401, "UNAUTHENTICATED", "Sign in to continue."),
+    };
+  }
+  if (!(await isPlatformAdmin(user.id))) {
+    return {
+      response: apiError(
+        403,
+        "ADMIN_ACCESS_REQUIRED",
+        "Platform admin access is required.",
+      ),
+    };
+  }
+
+  return { userId: user.id };
+}
+
+async function readManagementAction(request: Request) {
+  try {
+    const body: unknown = await request.json();
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      !("action" in body) ||
+      typeof body.action !== "string"
+    ) {
+      return null;
+    }
+
+    return body.action;
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof TypeError) {
       return null;

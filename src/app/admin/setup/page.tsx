@@ -45,6 +45,11 @@ async function AdminSetupContent() {
     notFound();
   }
 
+  const isProductionBranch = process.env.NEON_BRANCH === "production";
+  const grantCommand = isProductionBranch
+    ? `npm run db:grant-platform-admin:production -- ${user.id} --confirm-production`
+    : `npm run db:grant-platform-admin -- ${user.id}`;
+
   return (
     <main className="dashboard-page admin-page">
       <div className="dashboard-content">
@@ -73,13 +78,12 @@ async function AdminSetupContent() {
           </p>
           <p className="admin-setup-warning">
             Only run the grant command if the email above is exactly
-            empire4josh@gmail.com. The command is restricted to the development
-            database and refuses to run after an initial admin has been added.
+            empire4josh@gmail.com. This one-time grant is restricted to the{" "}
+            {isProductionBranch ? "production" : "development"} database and
+            refuses to run after an initial admin has been added.
           </p>
           <pre>
-            <code>
-              npm run db:grant-platform-admin -- {user.id}
-            </code>
+            <code>{grantCommand}</code>
           </pre>
         </section>
       </div>

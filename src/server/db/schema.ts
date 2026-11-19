@@ -21,6 +21,7 @@ export const eventStatusEnum = pgEnum("event_status", [
   "changes_requested",
   "rejected",
   "published",
+  "paused",
   "cancelled",
   "completed",
 ]);

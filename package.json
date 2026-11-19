@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed:dev": "tsx scripts/seed-dev.ts",
     "db:grant-organizer-role": "tsx scripts/grant-organizer-role.ts",
-    "db:grant-platform-admin": "tsx scripts/grant-platform-admin.ts"
+    "db:grant-platform-admin": "tsx scripts/grant-platform-admin.ts",
+    "db:grant-platform-admin:production": "tsx scripts/grant-production-platform-admin.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",

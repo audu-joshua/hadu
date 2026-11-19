@@ -5869,6 +5869,11 @@ button {
   background: #e2f3ed;
 }
 
+.dashboard-status-paused {
+  color: #795706;
+  background: #fff2cc;
+}
+
 .dashboard-status-changes_requested {
   color: #984b28;
   background: #fff0e8;
@@ -12227,6 +12232,292 @@ button {
   border-top: 1px solid #edf1f1;
 }
 
+.admin-managed-event-list {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-managed-event-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 4px 18px rgb(14 42 71 / 3%);
+}
+
+.admin-managed-event-copy {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.admin-managed-event-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.admin-event-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 6px 9px;
+  border-radius: 999px;
+  color: #53636b;
+  background: #eef2f2;
+  font-size: 9px;
+  font-weight: 750;
+  text-transform: capitalize;
+}
+
+.admin-event-status.is-published {
+  color: #0e655a;
+  background: #e4f1f1;
+}
+
+.admin-event-status.is-paused {
+  color: #795706;
+  background: #fff4d5;
+}
+
+.admin-managed-event-copy h2 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+
+.admin-managed-event-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-managed-event-copy .admin-managed-event-reference {
+  color: #74828a;
+}
+
+.admin-managed-event-controls {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 10px;
+}
+
+.admin-managed-event-controls > .button-secondary {
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 10px;
+}
+
+.admin-event-management-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-event-management-actions .button-secondary,
+.admin-event-delete-button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--white);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-event-management-actions .button-secondary:hover,
+.admin-event-delete-button:hover {
+  border-color: var(--teal);
+}
+
+.admin-event-delete-button {
+  border-color: #efcfcb;
+  color: #a33b2e;
+}
+
+.admin-event-management-actions button:disabled,
+.admin-event-editor button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.admin-event-delete-note {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.admin-event-management-actions .auth-error {
+  width: 100%;
+  margin: 0;
+  font-size: 10px;
+}
+
+.admin-event-editor {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-event-editor-section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--white);
+  box-shadow: 0 4px 18px rgb(14 42 71 / 3%);
+}
+
+.admin-event-editor-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.admin-event-editor-heading .section-kicker {
+  margin-bottom: 5px;
+}
+
+.admin-event-editor-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+
+.admin-event-editor > section > label,
+.admin-event-editor-grid > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-event-editor label > span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.admin-event-editor input,
+.admin-event-editor textarea,
+.admin-event-editor select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--white);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-event-editor textarea {
+  min-height: 140px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.admin-event-editor input:focus,
+.admin-event-editor textarea:focus,
+.admin-event-editor select:focus {
+  outline: 2px solid rgb(25 132 124 / 24%);
+  border-color: var(--teal);
+}
+
+.admin-event-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.admin-event-editor-heading .button-secondary {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 10px;
+}
+
+.admin-event-editor-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-event-editor-tickets {
+  display: grid;
+  gap: 11px;
+}
+
+.admin-event-editor-ticket {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e8eeee;
+  border-radius: 11px;
+  background: #fbfcfc;
+}
+
+.admin-event-editor-ticket legend {
+  max-width: 100%;
+  padding: 0 6px;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.admin-event-editor-ticket .admin-event-delete-button {
+  justify-self: start;
+  min-height: 32px;
+}
+
+.admin-event-editor-footer {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  padding: 12px 4px;
+}
+
+.admin-event-editor-footer > p {
+  justify-self: stretch;
+}
+
+.admin-event-editor-footer .button-primary {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.admin-event-editor-success {
+  margin: 0;
+  color: #0e655a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 @media (max-width: 980px) {
   .admin-event-detail-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -12238,6 +12529,29 @@ button {
 }
 
 @media (max-width: 760px) {
+  .admin-managed-event-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .admin-managed-event-controls {
+    justify-items: stretch;
+  }
+
+  .admin-managed-event-controls > .button-secondary {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .admin-event-management-actions {
+    justify-content: flex-start;
+  }
+
+  .admin-event-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .admin-review-shortcuts {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -12279,7 +12593,8 @@ button {
 @media (max-width: 460px) {
   .admin-payout-organizer-card,
   .admin-detail-panel,
-  .admin-event-review-action-panel {
+  .admin-event-review-action-panel,
+  .admin-event-editor-section {
     padding: 15px;
   }
 
