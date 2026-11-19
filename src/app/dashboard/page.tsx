@@ -283,8 +283,8 @@ async function DashboardContent({
 
               <p className="dashboard-data-note">
                 Ticket capacity is configured per event. Sales and attendee
-                check-in are available in Tickets; revenue reports are coming
-                soon.
+                check-in are available in Tickets. Review ticket proceeds in{" "}
+                <Link href="/dashboard/earnings">Earnings</Link>.
               </p>
             </>
           ) : dashboard.memberships.length > 0 ? (
