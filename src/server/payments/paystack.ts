@@ -51,7 +51,6 @@ type CheckoutOrder = {
   totalKobo: number;
   freeOrder: boolean;
   subaccountCode: string;
-  transactionChargeKobo: number;
 };
 
 export class PaymentError extends Error {
@@ -347,7 +346,6 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
       totalKobo,
       freeOrder,
       subaccountCode: subaccountCode ?? "",
-      transactionChargeKobo: haduFeeKobo,
     };
   });
 
@@ -368,7 +366,6 @@ export async function startCheckout(input: CheckoutInput, appOrigin: string) {
       callbackUrl: new URL("/checkout/return", appOrigin).toString(),
       eventId: input.eventId,
       subaccountCode: order.subaccountCode,
-      transactionChargeKobo: order.transactionChargeKobo,
     });
 
     return {
@@ -638,7 +635,6 @@ async function initializePaystack({
   callbackUrl,
   eventId,
   subaccountCode,
-  transactionChargeKobo,
 }: {
   amountKobo: number;
   email: string;
@@ -646,7 +642,6 @@ async function initializePaystack({
   callbackUrl: string;
   eventId: string;
   subaccountCode: string;
-  transactionChargeKobo: number;
 }) {
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
@@ -661,7 +656,6 @@ async function initializePaystack({
       reference,
       callback_url: callbackUrl,
       subaccount: subaccountCode,
-      transaction_charge: transactionChargeKobo,
       bearer: "account",
       metadata: { event_id: eventId },
     }),

@@ -29,7 +29,24 @@ export async function POST(request: Request) {
       return apiError(error.statusCode, error.code, error.message);
     }
 
-    throw error;
+    console.error("Checkout request failed unexpectedly.", {
+      requestId: request.headers.get("x-vercel-id"),
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage:
+        error instanceof Error ? error.message : "Non-Error value thrown.",
+      errorCode:
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.code
+          : null,
+    });
+    return apiError(
+      500,
+      "CHECKOUT_FAILED",
+      "We could not start checkout. Please try again.",
+    );
   }
 }
 

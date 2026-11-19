@@ -99,7 +99,7 @@ export function TicketCheckout({
           })),
         }),
       });
-      const result: unknown = await response.json();
+      const result = await readJsonResponse(response);
       if (!response.ok) {
         setError(getApiErrorMessage(result));
         return;
@@ -333,4 +333,20 @@ function getApiErrorMessage(value: unknown) {
   }
 
   return "We could not start checkout. Please try again.";
+}
+
+async function readJsonResponse(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text.trim()) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return null;
+    }
+    throw error;
+  }
 }
