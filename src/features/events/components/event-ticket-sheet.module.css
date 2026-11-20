@@ -1,0 +1,135 @@
+.dialog:global(.event-ticket-dialog) {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(540px, calc(100vw - 32px));
+  max-height: min(90dvh, 840px);
+  margin: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  transform: translate(-50%, -46%) scale(0.98);
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 240ms ease;
+}
+
+.dialog:global(.event-ticket-dialog.is-visible) {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.dialog:global(.event-ticket-dialog.is-closing) {
+  transform: translate(-50%, -46%) scale(0.98);
+}
+
+.sheet:global(.event-ticket-sheet) {
+  height: min(800px, 88dvh);
+  max-height: min(90dvh, 840px);
+  border: 1px solid #d5e0e5;
+  border-radius: 20px;
+  box-shadow: 0 25px 80px rgb(14 42 71 / 18%);
+}
+
+.sheet :global(.event-ticket-sheet-handle) {
+  margin-top: 8px;
+}
+
+.sheet :global(.event-ticket-sheet-header) {
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+}
+
+.sheet :global(.event-ticket-sheet-header h2) {
+  font-size: clamp(18px, 2.2vw, 22px);
+  line-height: 1.15;
+}
+
+.sheet :global(.event-ticket-sheet-close) {
+  width: 36px;
+  height: 36px;
+}
+
+.sheetEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.sheetEyebrow :global(.section-kicker) {
+  margin: 0;
+}
+
+.sheetEyebrow span {
+  color: #63817f;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.content > :global(.event-ticket-panel) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.demoContent {
+  overflow-y: auto;
+  padding: 20px 24px max(24px, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 760px) {
+  .dialog:global(.event-ticket-dialog) {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 96dvh;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(100%);
+  }
+
+  .dialog:global(.event-ticket-dialog.is-visible) {
+    transform: translateY(0);
+  }
+
+  .dialog:global(.event-ticket-dialog.is-closing) {
+    transform: translateY(100%);
+  }
+
+  .sheet:global(.event-ticket-sheet) {
+    height: 96dvh;
+    max-height: 96dvh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .demoContent {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .sheet :global(.event-ticket-sheet-header) {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog:global(.event-ticket-dialog) {
+    transition: none;
+  }
+}

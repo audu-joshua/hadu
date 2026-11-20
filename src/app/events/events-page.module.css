@@ -1,0 +1,268 @@
+.page {
+  padding-bottom: 48px;
+}
+
+.page :global(.events-featured) {
+  width: min(1320px, calc(100% - 64px));
+  margin-top: 24px;
+  padding: clamp(30px, 4vw, 52px);
+  border-radius: 30px;
+}
+
+.page :global(.events-featured-heading) {
+  margin-bottom: 32px;
+}
+
+.page :global(.events-featured-showcase) {
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+.page :global(.events-featured-label) {
+  margin-bottom: 15px;
+}
+
+.page :global(.discovery) {
+  width: min(1180px, calc(100% - 64px));
+  margin-top: 52px;
+}
+
+.page :global(.discovery-layout) {
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 34px;
+}
+
+.page :global(.event-grid) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.page :global(.event-card) {
+  border-color: #e6e9e3;
+  border-radius: 17px;
+}
+
+.page :global(.event-poster) {
+  min-height: 208px;
+}
+
+.page :global(.event-card-body) {
+  padding: 17px;
+}
+
+.page :global(.event-card h3) {
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.page :global(.event-card-location) {
+  font-size: 11px;
+}
+
+.page :global(.calendar-mobile-filter) {
+  display: none;
+}
+
+@media (max-width: 1050px) {
+  .page :global(.event-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding-bottom: 28px;
+  }
+
+  .page :global(.events-featured) {
+    width: calc(100% - 28px);
+    margin-top: 14px;
+    padding: 27px 19px 18px;
+    border-radius: 23px;
+  }
+
+  .page :global(.events-featured-heading) {
+    margin-bottom: 23px;
+  }
+
+  .page :global(.events-featured-label) {
+    font-size: 8px;
+  }
+
+  .page :global(.discovery) {
+    width: calc(100% - 32px);
+    margin-top: 35px;
+  }
+
+  .page :global(.section-heading) {
+    align-items: flex-start;
+    margin-bottom: 19px;
+  }
+
+  .page :global(.section-heading h2) {
+    font-size: 25px;
+  }
+
+  .page :global(.discovery-layout) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page :global(.event-results) {
+    display: contents;
+  }
+
+  .page :global(.discovery-search) {
+    order: 0;
+    max-width: none;
+    min-height: 50px;
+    margin-bottom: 2px;
+  }
+
+  .page :global(.category-tabs) {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-bottom: 0;
+  }
+
+  .page :global(.calendar-mobile-filter) {
+    display: flex;
+    order: 2;
+    align-items: center;
+    gap: 12px;
+    margin: 1px 0 3px;
+  }
+
+  .page :global(.calendar-mobile-toggle) {
+    display: flex;
+    min-height: 43px;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    padding: 0 13px;
+    border: 1px solid #dfe7df;
+    border-radius: 13px;
+    color: #234b42;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .page :global(.calendar-mobile-toggle) span:nth-of-type(1) {
+    flex: 1;
+  }
+
+  .page :global(.calendar-mobile-toggle) span:last-child {
+    color: #73827a;
+    font-size: 18px;
+  }
+
+  .page :global(.calendar-mobile-toggle) svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+  }
+
+  .page :global(.calendar-mobile-clear) {
+    padding: 8px 0;
+    border: 0;
+    color: #176557;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 750;
+  }
+
+  .page :global(.calendar-card) {
+    display: none;
+    order: 3;
+    width: 100%;
+    padding: 17px;
+    border-radius: 16px;
+  }
+
+  .page :global(.calendar-card-mobile-open) {
+    display: block;
+  }
+
+  .page :global(.calendar-day) {
+    width: 36px;
+    height: 36px;
+  }
+
+  .page :global(.event-grid) {
+    order: 4;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .page :global(.event-browser-pagination) {
+    order: 5;
+  }
+
+  .page :global(.event-card) {
+    border-radius: 15px;
+  }
+
+  .page :global(.event-card-link) {
+    display: grid;
+    grid-template-columns: 102px minmax(0, 1fr);
+  }
+
+  .page :global(.event-poster) {
+    height: 100%;
+    min-height: 142px;
+    padding: 11px;
+  }
+
+  .page :global(.event-card-body) {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .page :global(.event-card-meta) {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 8px;
+  }
+
+  .page :global(.event-card h3) {
+    display: -webkit-box;
+    margin: 8px 0 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .page :global(.event-card-location) {
+    margin: 6px 0 0;
+    font-size: 9px;
+  }
+
+  .page :global(.event-card-bottom) {
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  .page :global(.event-price) {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page :global(.event-card) {
+    transition: none;
+  }
+}
