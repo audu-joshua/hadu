@@ -157,6 +157,48 @@ export async function inviteOrganizerTeamMember(userId: string, eventId: string,
   });
 }
 
+export async function resendTeamInvitation(userId: string, eventId: string, invitationId: string) {
+  return getTransactionalDatabase().transaction(async (transaction) => {
+    const [invitation] = await transaction
+      .select({
+        id: eventTeamInvitations.id,
+        email: eventTeamInvitations.email,
+        status: eventTeamInvitations.status,
+        expiresAt: eventTeamInvitations.expiresAt,
+        eventTitle: events.title,
+      })
+      .from(eventTeamInvitations)
+      .innerJoin(events, eq(events.id, eventTeamInvitations.eventId))
+      .innerJoin(organizerMembers, eq(organizerMembers.organizerId, events.organizerId))
+      .where(and(
+        eq(eventTeamInvitations.id, invitationId),
+        eq(eventTeamInvitations.eventId, eventId),
+        eq(organizerMembers.userId, userId),
+        inArray(organizerMembers.role, ["owner", "admin"]),
+      ))
+      .limit(1)
+      .for("update");
+
+    if (!invitation) throw new Error("You cannot manage this event team.");
+    if (invitation.status !== "pending" || invitation.expiresAt <= new Date()) {
+      throw new Error("This invitation is no longer pending or has expired.");
+    }
+
+    const token = randomUUID() + randomUUID();
+    await transaction.update(eventTeamInvitations).set({
+      tokenHash: hashSecureToken(token),
+      updatedAt: new Date(),
+    }).where(eq(eventTeamInvitations.id, invitation.id));
+
+    return {
+      token,
+      email: invitation.email,
+      eventTitle: invitation.eventTitle,
+      expiresAt: invitation.expiresAt,
+    };
+  });
+}
+
 async function requireTeamOwner(userId: string, eventId: string) {
   const [event] = await getDatabase()
     .select({ id: events.id })
@@ -208,7 +250,8 @@ export async function acceptTeamInvitation(token: string) {
       acceptedUserId: eventTeamInvitations.acceptedUserId,
     }).from(eventTeamInvitations)
       .where(eq(eventTeamInvitations.tokenHash, hashSecureToken(token)))
-      .limit(1);
+      .limit(1)
+      .for("update");
     if (
       !invitation ||
       !["pending", "accepted"].includes(invitation.status) ||
