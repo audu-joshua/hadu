@@ -1,0 +1,769 @@
+.page {
+  width: min(1180px, calc(100% - 48px));
+  margin: 24px auto 80px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.82fr);
+  align-items: center;
+  gap: clamp(32px, 7vw, 88px);
+  padding: 28px 0 42px;
+}
+
+.copy {
+  min-width: 0;
+}
+
+.eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 19px;
+}
+
+.eyebrow span {
+  padding: 7px 10px;
+  border: 1px solid #dfe8df;
+  border-radius: 999px;
+  color: #315d50;
+  background: #f5f8f2;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.eyebrow span:first-child {
+  border-color: #f0d477;
+  color: #314835;
+  background: #faedb9;
+}
+
+.copy h1 {
+  max-width: 680px;
+  margin: 0;
+  color: #172f32;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.3vw, 68px);
+  font-weight: 800;
+  letter-spacing: -0.07em;
+  line-height: 0.99;
+  text-wrap: balance;
+}
+
+.summary {
+  max-width: 610px;
+  margin: 17px 0 0;
+  color: #68756e;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.facts {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.facts > p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.factIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e3ebe2;
+  border-radius: 13px;
+  color: #28695e;
+  background: #f3f7f0;
+}
+
+.factIcon svg,
+.calendarLink svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.facts > p > span:last-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.facts strong {
+  color: #253831;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.facts > p > span:last-child > span {
+  color: #78847c;
+  font-size: 11px;
+}
+
+.poster {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  aspect-ratio: 0.82;
+  justify-self: end;
+  overflow: hidden;
+  border: 1px solid rgb(14 42 71 / 10%);
+  border-radius: 19px;
+  background: #173c3b;
+  box-shadow: 0 23px 55px rgb(22 46 39 / 16%);
+}
+
+.posterBack {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 50%;
+  color: #173c3b;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 4px 14px rgb(10 35 33 / 17%);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease;
+}
+
+.posterBack {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  left: 16px;
+  border-color: rgb(255 255 255 / 35%);
+  background: var(--yellow);
+}
+
+.posterBack:hover {
+  transform: translateY(-2px);
+}
+
+.posterBack:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.posterBack svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.posterActions {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.posterActions > div {
+  display: grid;
+}
+
+.posterActions :global(.share-actions) {
+  gap: 8px;
+  margin: 0;
+}
+
+.posterActions :global(.share-button),
+.posterActions :global(.share-whatsapp) {
+  display: grid;
+  width: 43px;
+  min-height: 43px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 50%;
+  color: #173c3b;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 4px 14px rgb(10 35 33 / 17%);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease;
+}
+
+.posterActions :global(.share-button:hover),
+.posterActions :global(.share-whatsapp:hover) {
+  border-color: rgb(255 255 255 / 55%);
+  color: #173c3b;
+  background: #fff;
+  transform: translateY(-2px);
+}
+
+.posterActions :global(.share-button svg),
+.posterActions :global(.share-whatsapp svg) {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+}
+
+.posterActions :global(.share-status) {
+  position: absolute;
+}
+
+.posterArtwork {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: inherit;
+}
+
+.posterArtwork:global(.event-poster) {
+  min-height: 0;
+  padding: 20px;
+}
+
+.posterArtwork :global(.poster-type) {
+  font-size: clamp(37px, 5vw, 72px);
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.75fr);
+  align-items: start;
+  gap: 26px;
+  margin-top: 5px;
+}
+
+.mainContent {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.mainContent :global(.event-detail-about),
+.mainContent :global(.event-detail-information) {
+  padding: 24px;
+  border-radius: 18px;
+}
+
+.mainContent :global(.event-detail-about h2),
+.mainContent :global(.event-detail-section-heading h2) {
+  font-size: clamp(26px, 3vw, 35px);
+}
+
+.mainContent :global(.event-detail-about > p:last-child) {
+  font-size: 14px;
+}
+
+.ticketAside {
+  min-width: 0;
+}
+
+.page :global(.event-ticket-desktop-card) {
+  padding: 20px;
+  border: 1px solid #e4e9e1;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgb(17 45 39 / 7%);
+}
+
+.page :global(.event-ticket-desktop-card .ticket-panel-top) {
+  align-items: flex-start;
+  padding-bottom: 15px;
+}
+
+.page :global(.event-ticket-desktop-card .ticket-panel-top strong) {
+  font-size: 24px;
+}
+
+.page :global(.event-ticket-desktop-card .ticket-types) {
+  padding: 8px;
+}
+
+.page :global(.event-ticket-desktop-card .button-primary) {
+  width: 100%;
+}
+
+.page :global(.event-ticket-desktop-card .ticket-note) {
+  margin-bottom: 0;
+}
+
+.footerClearance {
+  display: none;
+}
+
+.page :global(.event-ticket-dock) {
+  display: none;
+}
+
+.page :global(.event-ticket-desktop-content) {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .page {
+    width: calc(100% - 32px);
+    margin: 14px auto 30px;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    padding: 0 0 25px;
+  }
+
+  .poster {
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 1.04;
+    align-self: center;
+    border-radius: 17px;
+  }
+
+  .posterBack,
+  .posterActions :global(.share-button),
+  .posterActions :global(.share-whatsapp) {
+    width: 40px;
+    min-height: 40px;
+  }
+
+  .posterActions {
+    top: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+
+  .posterBack {
+    top: 12px;
+    left: 12px;
+  }
+
+  .posterArtwork:global(.event-poster) {
+    padding: 16px;
+  }
+
+  .posterArtwork :global(.poster-type) {
+    font-size: clamp(38px, 13vw, 62px);
+  }
+
+  .copy {
+    order: 2;
+  }
+
+  .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .copy h1 {
+    font-size: clamp(38px, 10.5vw, 54px);
+  }
+
+  .summary {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 17px;
+  }
+
+  .facts > p {
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .factIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .factIcon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .facts strong {
+    font-size: 10px;
+  }
+
+  .facts > p > span:last-child > span {
+    font-size: 9px;
+  }
+
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 0;
+  }
+
+  .mainContent :global(.event-detail-about),
+  .mainContent :global(.event-detail-information) {
+    padding: 19px;
+  }
+
+  .page :global(.event-ticket-dock) {
+    display: flex;
+  }
+
+  .page :global(.event-ticket-desktop-content) {
+    display: none;
+  }
+
+  .footerClearance {
+    display: block;
+    height: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 420px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.eventFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.eventFact {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dfe8ed;
+  border-radius: 17px;
+  background: #fff;
+}
+
+.eventFact .factIcon {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  color: #087a78;
+  background: #def2ef;
+}
+
+.eventFactCopy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.factLabel {
+  color: #60738a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eventFactCopy strong {
+  color: #18334e;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.inlineFactLink {
+  width: fit-content;
+  color: #087a78;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.inlineFactLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.shareRow {
+  margin: 0 0 24px;
+}
+
+.shareRow > div {
+  width: 100%;
+}
+
+.shareRow :global(.share-actions) {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+.shareRow :global(.share-button),
+.shareRow :global(.share-whatsapp) {
+  display: inline-flex;
+  min-height: 49px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #c9d8e1;
+  border-radius: 999px;
+  color: #193651;
+  background: #fff;
+  font-size: 12px;
+}
+
+.shareRow :global(.share-button svg),
+.shareRow :global(.share-whatsapp svg) {
+  width: 18px;
+  height: 18px;
+}
+
+.aboutCard,
+.mobileTickets,
+.organizerCard {
+  padding: 23px;
+  border: 1px solid #dfe8ed;
+  border-radius: 19px;
+  background: #fff;
+}
+
+.aboutCard h2,
+.mobileTickets h2,
+.organizerCard h2 {
+  margin: 0;
+  color: #18334e;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.5vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.aboutCard p {
+  margin: 12px 0 0;
+  color: #5d7087;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.mobileTickets {
+  display: none;
+}
+
+.organizerCard > p {
+  margin: 5px 0 14px;
+  color: #60738a;
+  font-size: 13px;
+}
+
+.contactActions {
+  display: grid;
+  gap: 9px;
+}
+
+.contactActions a {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #c9d8e1;
+  border-radius: 999px;
+  color: #193651;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contactActions a:hover {
+  border-color: #16837e;
+  background: #f0f8f6;
+}
+
+.contactActions svg {
+  width: 18px;
+  height: 18px;
+  color: #087a78;
+}
+
+@media (max-width: 760px) {
+  .page {
+    width: calc(100% - 24px);
+  }
+
+  .hero {
+    gap: 20px;
+    padding-bottom: 19px;
+  }
+
+  .poster {
+    max-width: none;
+    aspect-ratio: 0.85;
+  }
+
+  .posterActions {
+    gap: 0;
+  }
+
+  .posterBack,
+  .posterActions :global(.share-button) {
+    width: 48px;
+    height: 48px;
+  }
+
+  .copy {
+    padding: 0 8px;
+  }
+
+  .eyebrow {
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+
+  .eyebrow span {
+    padding: 8px 13px;
+    font-size: 10px;
+  }
+
+  .copy h1 {
+    max-width: 530px;
+    font-size: clamp(36px, 9.5vw, 48px);
+    letter-spacing: -0.065em;
+  }
+
+  .eventFacts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 0 8px 15px;
+  }
+
+  .eventFact {
+    min-height: 82px;
+    gap: 13px;
+    padding: 12px 14px;
+    border-radius: 19px;
+  }
+
+  .eventFact .factIcon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .eventFactCopy {
+    gap: 2px;
+  }
+
+  .factLabel {
+    font-size: 10px;
+  }
+
+  .eventFactCopy strong {
+    font-size: 14px;
+  }
+
+  .inlineFactLink {
+    font-size: 13px;
+  }
+
+  .shareRow {
+    margin: 0 8px 25px;
+  }
+
+  .shareRow :global(.share-actions) {
+    gap: 9px;
+  }
+
+  .shareRow :global(.share-button),
+  .shareRow :global(.share-whatsapp) {
+    min-height: 54px;
+    font-size: 14px;
+  }
+
+  .content {
+    padding: 0 8px;
+  }
+
+  .aboutCard,
+  .mobileTickets,
+  .organizerCard {
+    padding: 21px 23px;
+    border-radius: 21px;
+  }
+
+  .aboutCard h2,
+  .mobileTickets h2,
+  .organizerCard h2 {
+    font-size: 23px;
+  }
+
+  .aboutCard p {
+    font-size: 14px;
+  }
+
+  .mobileTickets {
+    display: block;
+    min-height: 153px;
+  }
+
+  .mobileTickets ul {
+    display: grid;
+    gap: 0;
+    margin: 8px 0 0;
+    padding: 0;
+    border-top: 1px solid #e8eef0;
+    list-style: none;
+  }
+
+  .mobileTickets li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0 2px;
+  }
+
+  .mobileTickets li > div {
+    display: grid;
+    gap: 3px;
+  }
+
+  .mobileTickets li > div strong {
+    color: #18334e;
+    font-size: 15px;
+  }
+
+  .mobileTickets li span {
+    color: #60738a;
+    font-size: 11px;
+  }
+
+  .mobileTickets li > strong {
+    color: #18334e;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .posterBack,
+  .posterActions :global(.share-button),
+  .posterActions :global(.share-whatsapp) {
+    transition: none;
+  }
+}

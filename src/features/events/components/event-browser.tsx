@@ -29,6 +29,7 @@ export function EventBrowser({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<EventCategory | "All">("All");
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [displayedEvents, setDisplayedEvents] = useState(events);
   const [pagination, setPagination] = useState(
@@ -180,11 +181,12 @@ export function EventBrowser({
     ].join("-");
     setPage(1);
     setSelectedDate((current) => (current === dateKey ? null : dateKey));
+    setCalendarOpen(false);
   }
 
   return (
     <section
-      className={`discovery${homePreview ? " home-discovery" : ""}`}
+      className={`discovery${homePreview ? " home-discovery" : ""}${allEventsMode ? " all-events-discovery" : ""}`}
       id="events"
       aria-labelledby="events-title"
     >
@@ -256,6 +258,33 @@ export function EventBrowser({
             ))}
           </div>
 
+          {allEventsMode && (
+            <div className="calendar-mobile-filter">
+              <button
+                aria-expanded={calendarOpen}
+                className="calendar-mobile-toggle"
+                onClick={() => setCalendarOpen((open) => !open)}
+                type="button"
+              >
+                <CalendarIcon />
+                <span>{selectedDate ?? "Choose a date"}</span>
+                <span aria-hidden="true">{calendarOpen ? "−" : "+"}</span>
+              </button>
+              {selectedDate && (
+                <button
+                  className="calendar-mobile-clear"
+                  onClick={() => {
+                    setPage(1);
+                    setSelectedDate(null);
+                  }}
+                  type="button"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
+
           <div
             aria-busy={loadingMore}
             className={`event-grid${homePreview ? " home-discovery-grid" : ""}`}
@@ -302,7 +331,10 @@ export function EventBrowser({
           )}
         </div>
 
-        <aside className="calendar-card" aria-label="Filter events by date">
+        <aside
+          className={`calendar-card${calendarOpen ? " calendar-card-mobile-open" : ""}`}
+          aria-label="Filter events by date"
+        >
           <div className="calendar-heading">
             <h3>{monthLabel}</h3>
             <div className="calendar-controls">
@@ -376,6 +408,23 @@ export function EventBrowser({
         </aside>
       </div>
     </section>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+      viewBox="0 0 24 24"
+    >
+      <rect height="16" rx="2.5" width="17" x="3.5" y="5" />
+      <path d="M7.5 3.5v3m9-3v3M4 9.5h16" />
+    </svg>
   );
 }
 

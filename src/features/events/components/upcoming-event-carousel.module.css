@@ -1,3 +1,321 @@
 .loadingEmpty {
   justify-items: center;
 }
+
+.featuredCarousel {
+  min-width: 0;
+}
+
+.featuredTrack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.featuredCard {
+  display: grid;
+  min-width: 0;
+  min-height: 240px;
+  grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 17px;
+  color: #102d35;
+  background: #fff;
+  text-decoration: none;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.featuredCard:hover {
+  box-shadow: 0 15px 32px rgb(3 23 23 / 25%);
+  transform: translateY(-3px);
+}
+
+.featuredCard:focus-visible {
+  outline: 3px solid #f3c94f;
+  outline-offset: 3px;
+}
+
+.featuredPoster {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 13px;
+  background:
+    radial-gradient(circle at 75% 23%, rgb(245 201 78 / 50%), transparent 29%),
+    linear-gradient(155deg, #267d77, #102d35);
+}
+
+.featuredPoster:global(.poster-sunset) {
+  background: linear-gradient(155deg, #e6a759, #9f4b4a 55%, #3c365c);
+}
+
+.featuredPoster:global(.poster-garden) {
+  background: linear-gradient(155deg, #a5b958, #307260 58%, #153b43);
+}
+
+.featuredPoster:global(.poster-sky) {
+  background: linear-gradient(155deg, #83c4d2, #397fa3 58%, #243e68);
+}
+
+.featuredPoster:global(.poster-night) {
+  background: linear-gradient(155deg, #695eae, #292e60 58%, #17273c);
+}
+
+.featuredImage {
+  object-fit: cover;
+  transition: transform 350ms ease;
+}
+
+.featuredCard:hover .featuredImage {
+  transform: scale(1.04);
+}
+
+.featuredPosterType {
+  align-self: center;
+  color: rgb(255 255 255 / 86%);
+  font-size: clamp(17px, 2vw, 29px);
+  font-weight: 850;
+  letter-spacing: -0.07em;
+  line-height: 0.96;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+}
+
+.featuredCategory {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px 9px;
+  border: 1px solid rgb(255 255 255 / 38%);
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(10 35 33 / 45%);
+  font-size: 9px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.featuredTicketMark {
+  position: absolute;
+  right: 9px;
+  bottom: 10px;
+  left: 9px;
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed rgb(255 255 255 / 60%);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.featuredTicketMark span {
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.featuredDetails {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px 15px;
+}
+
+.featuredDate {
+  color: #59756d;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.featuredTitle {
+  display: -webkit-box;
+  margin-top: 13px;
+  overflow: hidden;
+  color: #102d35;
+  font-size: clamp(15px, 1.55vw, 20px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.featuredVenue {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  color: #67736f;
+  font-size: 10px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.featuredPrice {
+  margin-top: auto;
+  padding-top: 13px;
+  color: #155e54;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.featuredControls {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.featuredDots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.featuredDots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 42%);
+  cursor: pointer;
+  transition:
+    width 150ms ease,
+    background-color 150ms ease;
+}
+
+.featuredDots .activeDot {
+  width: 20px;
+  background: #f3c94f;
+}
+
+.featuredArrows {
+  display: flex;
+  gap: 8px;
+}
+
+.featuredArrows button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 38%);
+  border-radius: 50%;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.featuredArrows button:hover,
+.featuredArrows button:focus-visible {
+  border-color: #f3c94f;
+  color: #102d35;
+  background: #f3c94f;
+}
+
+.featuredArrows svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.featuredEmpty {
+  display: grid;
+  min-height: 200px;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  padding: 25px;
+  border: 1px dashed rgb(255 255 255 / 35%);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.featuredEmpty strong {
+  font-size: clamp(20px, 3vw, 30px);
+}
+
+.featuredEmpty a {
+  color: #f3c94f;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+@media (max-width: 900px) {
+  .featuredTrack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .featuredCard:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .featuredTrack {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scroll-padding-inline: 2px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .featuredTrack::-webkit-scrollbar {
+    display: none;
+  }
+
+  .featuredCard,
+  .featuredCard:nth-child(n + 3) {
+    display: grid;
+    min-height: 235px;
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+  }
+
+  .featuredDetails {
+    padding: 16px 13px;
+  }
+
+  .featuredTitle {
+    font-size: clamp(16px, 5vw, 21px);
+  }
+
+  .featuredControls {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
+  .featuredArrows {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featuredCard,
+  .featuredImage,
+  .featuredDots button {
+    transition: none;
+  }
+}

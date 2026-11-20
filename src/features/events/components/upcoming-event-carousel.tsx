@@ -40,6 +40,27 @@ export function UpcomingEventCarousel({
   }
 
   if (featuredEvents.length === 0) {
+    if (variant === "featured") {
+      return (
+        <div className={styles.featuredEmpty}>
+          {loading && (
+            <AppLoader
+              className="hero-event-loader"
+              label="Finding upcoming events"
+              size="small"
+              variant="dark"
+            />
+          )}
+          <strong>
+            {loading
+              ? "Finding events worth getting out for…"
+              : "Your next event could be featured here."}
+          </strong>
+          {!loading && <Link href="/create-event">Create an event</Link>}
+        </div>
+      );
+    }
+
     if (variant === "home") {
       return (
         <div className="home-event-showcase">
@@ -90,6 +111,144 @@ export function UpcomingEventCarousel({
         </strong>
         {!loading && (
           <Link href="/create-event">Create an event</Link>
+        )}
+      </div>
+    );
+  }
+
+  if (variant === "featured") {
+    return (
+      <div className={styles.featuredCarousel}>
+        <div
+          aria-label="Recently published events"
+          aria-roledescription="carousel"
+          className={styles.featuredTrack}
+          onScroll={(event) => {
+            const track = event.currentTarget;
+            const slides = Array.from(track.children);
+            const nearestIndex = slides.reduce(
+              (nearest, slide, index) => {
+                if (!(slide instanceof HTMLElement)) {
+                  return nearest;
+                }
+                const distance = Math.abs(
+                  slide.getBoundingClientRect().left -
+                    track.getBoundingClientRect().left,
+                );
+                return distance < nearest.distance
+                  ? { index, distance }
+                  : nearest;
+              },
+              { index: 0, distance: Number.POSITIVE_INFINITY },
+            ).index;
+            setActiveIndex((current) =>
+              current === nearestIndex ? current : nearestIndex,
+            );
+          }}
+          ref={trackRef}
+          role="region"
+        >
+          {featuredEvents.map((event, index) => {
+            const lowestPrice = event.ticketTypes.length
+              ? Math.min(...event.ticketTypes.map((ticket) => ticket.price))
+              : null;
+
+            return (
+              <Link
+                aria-label={`View ${event.title} event`}
+                aria-roledescription="slide"
+                className={styles.featuredCard}
+                href={`/events/${event.slug}`}
+                key={event.id}
+              >
+                <span className={`${styles.featuredPoster} poster-${event.posterTheme}`}>
+                  {event.posterImageUrl ? (
+                    <Image
+                      alt=""
+                      className={styles.featuredImage}
+                      fill
+                      priority={index === 0}
+                      sizes="(max-width: 760px) 86vw, (max-width: 1100px) 40vw, 360px"
+                      src={event.posterImageUrl}
+                      unoptimized
+                    />
+                  ) : (
+                    <span className={styles.featuredPosterType}>
+                      {event.posterTitle.slice(0, 2).join(" ")}
+                    </span>
+                  )}
+                  <span className={styles.featuredCategory}>
+                    {event.category}
+                  </span>
+                  <span aria-hidden="true" className={styles.featuredTicketMark}>
+                    HADU
+                    <span>{formatEventDate(event.startsAt)}</span>
+                  </span>
+                </span>
+                <span className={styles.featuredDetails}>
+                  <span className={styles.featuredDate}>
+                    {formatEventDate(event.startsAt)} · {event.venue.area}
+                  </span>
+                  <strong className={styles.featuredTitle}>{event.title}</strong>
+                  <span className={styles.featuredVenue}>
+                    {event.venue.name}, Yola
+                  </span>
+                  <span className={styles.featuredPrice}>
+                    {lowestPrice === null
+                      ? "Tickets coming soon"
+                      : lowestPrice === 0
+                        ? "Free entry"
+                        : `From ${formatNaira(lowestPrice)}`}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+
+        {featuredEvents.length > 1 && (
+          <div className={styles.featuredControls}>
+            <div className={styles.featuredDots} aria-label="Choose an event">
+              {featuredEvents.map((event, index) => (
+                <button
+                  aria-current={index === activeIndex ? "true" : undefined}
+                  aria-label={`Show event ${index + 1}: ${event.title}`}
+                  className={index === activeIndex ? styles.activeDot : ""}
+                  key={event.id}
+                  onClick={() => scrollToSlide(index)}
+                  type="button"
+                />
+              ))}
+            </div>
+            <div className={styles.featuredArrows}>
+              <button
+                aria-label="Previous event"
+                onClick={() =>
+                  scrollToSlide(
+                    activeIndex === 0
+                      ? featuredEvents.length - 1
+                      : activeIndex - 1,
+                  )
+                }
+                type="button"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                  <path d="M16 10H4m6 6-6-6 6-6" />
+                </svg>
+              </button>
+              <button
+                aria-label="Next event"
+                onClick={() =>
+                  scrollToSlide((activeIndex + 1) % featuredEvents.length)
+                }
+                type="button"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                  <path d="M4 10h12m-6-6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
         )}
       </div>
     );

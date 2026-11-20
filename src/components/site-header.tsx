@@ -15,45 +15,40 @@ export function SiteHeader() {
   const [organizerMenuOpen, setOrganizerMenuOpen] = useState(false);
 
   useEffect(() => {
-    const heroSelector =
-      ".hero-wrap, .pricing-hero, .events-featured, .event-detail-hero";
     const mediaQuery = window.matchMedia("(min-width: 721px)");
-    let observer: IntersectionObserver | undefined;
-    let heroElement: HTMLElement | null = null;
+    const headerAnchor = document.querySelector<HTMLElement>(
+      ".site-header-anchor",
+    );
+    if (!headerAnchor) {
+      return;
+    }
+    const anchor = headerAnchor;
 
-    function observeHero() {
-      const nextHero = document.querySelector<HTMLElement>(heroSelector);
-      if (!mediaQuery.matches || !nextHero) {
-        observer?.disconnect();
-        observer = undefined;
-        heroElement = nextHero;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setCompact(
+          mediaQuery.matches &&
+            !entry.isIntersecting &&
+            entry.boundingClientRect.bottom < 0,
+        );
+      },
+      { threshold: 0 },
+    );
+    observer.observe(anchor);
+
+    function handleBreakpointChange() {
+      if (!mediaQuery.matches) {
         setCompact(false);
-        return;
+      } else {
+        const bounds = anchor.getBoundingClientRect();
+        setCompact(bounds.bottom < 0);
       }
-      if (nextHero === heroElement && observer) {
-        return;
-      }
-      observer?.disconnect();
-      heroElement = nextHero;
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          setCompact(
-            !entry.isIntersecting && entry.boundingClientRect.bottom < 0,
-          );
-        },
-        { threshold: 0 },
-      );
-      observer.observe(heroElement);
     }
 
-    const mutations = new MutationObserver(observeHero);
-    mutations.observe(document.body, { childList: true, subtree: true });
-    observeHero();
-    mediaQuery.addEventListener("change", observeHero);
+    mediaQuery.addEventListener("change", handleBreakpointChange);
     return () => {
-      observer?.disconnect();
-      mutations.disconnect();
-      mediaQuery.removeEventListener("change", observeHero);
+      observer.disconnect();
+      mediaQuery.removeEventListener("change", handleBreakpointChange);
     };
   }, []);
 

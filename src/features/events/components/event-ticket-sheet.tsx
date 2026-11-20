@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import styles from "./event-ticket-sheet.module.css";
 
 const CLOSE_ANIMATION_MS = 300;
 
@@ -8,12 +9,16 @@ type EventTicketSheetProps = {
   children: ReactNode;
   eventTitle: string;
   priceLabel: string;
+  desktopTickets?: { name: string; priceLabel: string }[];
+  isDemo?: boolean;
 };
 
 export function EventTicketSheet({
   children,
   eventTitle,
   priceLabel,
+  desktopTickets,
+  isDemo = false,
 }: EventTicketSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -84,10 +89,45 @@ export function EventTicketSheet({
         </button>
       </div>
 
+      {desktopTickets && (
+        <div className="event-ticket-desktop-content">
+          <div className="ticket-panel event-ticket-panel event-ticket-desktop-card">
+            <div className="ticket-panel-top">
+              <div>
+                <span className="section-kicker">Your way in</span>
+                <strong>{priceLabel}</strong>
+              </div>
+              <span>{isDemo ? "Preview" : "Tickets"}</span>
+            </div>
+            <ul className="ticket-types">
+              {desktopTickets.map((ticket) => (
+                <li key={ticket.name}>
+                  <span>{ticket.name}</span>
+                  <strong>{ticket.priceLabel}</strong>
+                </li>
+              ))}
+            </ul>
+            <button
+              className="button-primary"
+              disabled={isDemo}
+              onClick={openSheet}
+              type="button"
+            >
+              {isDemo ? "Ticket sales are not open yet" : "Choose tickets"}
+            </button>
+            <p className="ticket-note">
+              {isDemo
+                ? "Checkout is not enabled for sample events."
+                : "Secure checkout · No account needed"}
+            </p>
+          </div>
+        </div>
+      )}
+
       {isOpen && (
         <dialog
           aria-labelledby="event-ticket-sheet-title"
-          className={`event-ticket-dialog${isVisible ? " is-visible" : ""}${isClosing ? " is-closing" : ""}`}
+          className={`${styles.dialog} event-ticket-dialog${isVisible ? " is-visible" : ""}${isClosing ? " is-closing" : ""}`}
           id="event-ticket-sheet"
           onCancel={(event) => {
             event.preventDefault();
@@ -106,11 +146,14 @@ export function EventTicketSheet({
           }}
           ref={dialogRef}
         >
-          <div className="event-ticket-sheet">
+          <div className={`event-ticket-sheet ${styles.sheet}`}>
             <div className="event-ticket-sheet-handle" aria-hidden="true" />
             <header className="event-ticket-sheet-header">
               <div>
-                <p className="section-kicker">Tickets for</p>
+                <div className={styles.sheetEyebrow}>
+                  <p className="section-kicker">Tickets for</p>
+                  <span>{isDemo ? "Preview" : "Secure checkout"}</span>
+                </div>
                 <h2 id="event-ticket-sheet-title">{eventTitle}</h2>
               </div>
               <button
@@ -122,7 +165,11 @@ export function EventTicketSheet({
                 <CloseIcon />
               </button>
             </header>
-            <div className="event-ticket-sheet-content">{children}</div>
+            <div
+              className={`${styles.content}${isDemo ? ` ${styles.demoContent}` : ""}`}
+            >
+              {children}
+            </div>
           </div>
         </dialog>
       )}
