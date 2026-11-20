@@ -1,0 +1,349 @@
+.checkoutForm {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+}
+
+.unavailable {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.unavailable :global(.button-primary) {
+  width: 100%;
+}
+
+.scrollContent {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.ticketList:global(.checkout-ticket-list),
+.details {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ticketList:global(.checkout-ticket-list) legend,
+.details legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin: 0 0 2px;
+  padding: 0;
+  color: #147774;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.stepNumber {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #147774;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.ticketRow:global(.checkout-ticket-row) {
+  display: grid;
+  min-height: 86px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 12px 12px 17px;
+  border: 1px solid #d5e0e5;
+  border-radius: 17px;
+  background: #fff;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.ticketRow.ticketSelected:global(.checkout-ticket-row) {
+  border: 2px solid #16837e;
+  padding: 11px 11px 11px 16px;
+  background: #f0f8f6;
+}
+
+.ticketDescription {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.ticketDescription strong {
+  overflow: hidden;
+  color: #203750;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticketPrice {
+  color: #087a75;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.availability,
+.soldOut {
+  color: #718094;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.soldOut {
+  color: #c7332c;
+  font-weight: 750;
+}
+
+.quantityControl {
+  display: grid;
+  grid-template-columns: 39px 31px 39px;
+  align-items: center;
+  gap: 5px;
+  padding-left: 12px;
+  border-left: 1px dashed #c5d3dc;
+}
+
+.quantityControl button {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #117571;
+  border-radius: 50%;
+  color: #fff;
+  background: #117571;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.quantityControl button svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.quantityControl button:disabled {
+  border-color: #9dc4bd;
+  color: #125f5c;
+  background: #e4f2ef;
+  cursor: not-allowed;
+}
+
+.quantityControl button:focus-visible {
+  outline: 3px solid rgb(17 117 113 / 28%);
+  outline-offset: 2px;
+}
+
+.quantityControl output {
+  color: #203750;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.details {
+  margin-top: 23px;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.detailsGrid :global(.checkout-field) {
+  gap: 7px;
+  font-size: 11px;
+}
+
+.detailsGrid :global(.checkout-field input) {
+  min-height: 48px;
+  padding: 0 14px;
+  border-color: #d3dfe5;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.phoneField {
+  grid-column: 1 / -1;
+}
+
+.detailsGrid .phoneField :global(.nigerian-phone-input) {
+  min-height: 48px;
+  border-color: #d3dfe5;
+  border-radius: 14px;
+}
+
+.detailsGrid .phoneField :global(.nigerian-phone-prefix),
+.detailsGrid .phoneField :global(.nigerian-phone-input input) {
+  min-height: 46px;
+}
+
+.details :global(.ticket-note) {
+  margin-top: 8px;
+  text-align: left;
+}
+
+.checkoutFooter {
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 12px 20px max(15px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e8eef0;
+  background: #fff;
+  box-shadow: 0 -7px 20px rgb(22 46 61 / 6%);
+}
+
+.checkoutFooter :global(.checkout-total) {
+  padding: 0;
+  border: 0;
+}
+
+.checkoutFooter :global(.checkout-grand-total) {
+  align-items: center;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.checkoutFooter :global(.checkout-grand-total dt) {
+  align-items: baseline;
+  gap: 5px;
+  color: #203750;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.checkoutFooter :global(.checkout-selected-count) {
+  color: #6b7b8d;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.checkoutFooter :global(.checkout-grand-total dd) {
+  color: #203750;
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+}
+
+.selectTicketPrompt {
+  margin: 6px 0 9px;
+  color: #63758a;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.continueButton:global(.button-primary) {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: #117571;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.continueButton:global(.button-primary):disabled {
+  color: #52677e;
+  background: #d8e2e5;
+  opacity: 1;
+}
+
+.continueButton svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.checkoutFooter :global(.auth-error) {
+  margin: 0 0 10px;
+}
+
+@media (max-width: 600px) {
+  .scrollContent {
+    padding: 16px 20px 22px;
+  }
+
+  .ticketRow:global(.checkout-ticket-row) {
+    min-height: 100px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-right: 12px;
+  }
+
+  .ticketDescription strong {
+    font-size: 15px;
+  }
+
+  .ticketPrice {
+    font-size: 19px;
+  }
+
+  .quantityControl {
+    grid-template-columns: 44px 29px 44px;
+    gap: 3px;
+    padding-left: 9px;
+  }
+
+  .quantityControl button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .detailsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  .phoneField {
+    grid-column: auto;
+  }
+
+  .checkoutFooter {
+    padding: 12px 20px max(15px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticketRow:global(.checkout-ticket-row),
+  .quantityControl button {
+    transition: none;
+  }
+}

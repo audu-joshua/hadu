@@ -6,6 +6,7 @@ import { AppLoader } from "@/components/app-loader";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { EventBrowser } from "@/features/events/components/event-browser";
 import { UpcomingEventCarousel } from "@/features/events/components/upcoming-event-carousel";
+import styles from "./events-page.module.css";
 import {
   getPublishedEvents,
   getRecentlyPublishedEvents,
@@ -37,7 +38,7 @@ async function EventsPageContent() {
   ]);
 
   return (
-    <main className="events-page">
+    <main className={`events-page ${styles.page}`}>
       <section
         aria-labelledby="events-page-title"
         className="events-featured"
