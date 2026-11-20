@@ -31,7 +31,7 @@ export function TeamClient({ team }: { team: TeamData }) {
         return;
       }
       setEmail("");
-      setMessage("Invitation sent to the team member’s email.");
+      setMessage("Invitation created. Email delivery is being attempted.");
       router.refresh();
     });
   }
@@ -72,7 +72,10 @@ export function TeamClient({ team }: { team: TeamData }) {
             <article className="team-member-row" key={invitation.id}>
               <div><strong>{invitation.email}</strong><span>{invitation.status}</span></div>
               {invitation.status === "pending" ? (
-                <button className="team-access-button is-disable" type="button" onClick={() => revokeInvitation(invitation.id)}>Revoke</button>
+                <div className="team-invitation-actions">
+                  <button className="team-access-button" type="button" disabled={pending} onClick={() => resendInvitation(invitation.id)}>Resend</button>
+                  <button className="team-access-button is-disable" type="button" disabled={pending} onClick={() => revokeInvitation(invitation.id)}>Revoke</button>
+                </div>
               ) : <span className="team-status-label">{invitation.status}</span>}
             </article>
           ))}
@@ -97,6 +100,26 @@ export function TeamClient({ team }: { team: TeamData }) {
     startTransition(async () => {
       await fetch(`/api/v1/organizer/events/${encodeURIComponent(team.event.id)}/team/invitations/${encodeURIComponent(invitationId)}`, { method: "DELETE" });
       router.refresh();
+    });
+  }
+
+  function resendInvitation(invitationId: string) {
+    setMessage("");
+    setError("");
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/v1/organizer/events/${encodeURIComponent(team.event.id)}/team/invitations/${encodeURIComponent(invitationId)}/resend`, {
+          method: "POST",
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          setError(body?.error?.message || "Could not resend invitation.");
+          return;
+        }
+        setMessage("A fresh invitation link is queued for email delivery.");
+      } catch {
+        setError("Could not resend invitation. Check your connection and try again.");
+      }
     });
   }
 }
