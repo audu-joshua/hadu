@@ -1,5 +1,8 @@
 import { getCurrentUser } from "@/server/auth/authorization";
-import { setTeamMemberStatus } from "@/server/events/organizer-team";
+import {
+  revokeTeamMember,
+  setTeamMemberStatus,
+} from "@/server/events/organizer-team";
 
 export async function PATCH(
   request: Request,
@@ -17,5 +20,34 @@ export async function PATCH(
     return Response.json({ data: { status: body.status }, meta: { version: "v1" } });
   } catch (error) {
     return Response.json({ error: { code: "MEMBER_NOT_UPDATED", message: error instanceof Error ? error.message : "Could not update member." } }, { status: 409 });
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ eventId: string; memberId: string }> },
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return Response.json(
+      { error: { code: "UNAUTHORIZED", message: "Sign in." } },
+      { status: 401 },
+    );
+  }
+  try {
+    const { eventId, memberId } = await params;
+    await revokeTeamMember(user.id, eventId, memberId);
+    return Response.json({
+      data: { status: "revoked" },
+      meta: { version: "v1" },
+    });
+  } catch (error) {
+    return Response.json({
+      error: {
+        code: "MEMBER_NOT_REVOKED",
+        message: error instanceof Error ? error.message : "Could not revoke team member.",
+      },
+      meta: { version: "v1" },
+    }, { status: 409 });
   }
 }

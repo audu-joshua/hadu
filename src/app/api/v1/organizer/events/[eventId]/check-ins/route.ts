@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
 
   const user = await getRequestUser(request);
-  const teamSession = user ? null : await getTeamSession();
+  const teamSession = await getTeamSession();
   if (!user && !teamSession) {
     return apiError(401, "UNAUTHORIZED", "Sign in to check in tickets.");
   }
@@ -32,12 +32,15 @@ export async function POST(request: Request, { params }: RouteContext) {
     return apiError(400, "INVALID_QR_TOKEN", "Provide a valid ticket QR code.");
   }
 
-  if (teamSession && teamSession.eventId !== eventId) {
+  const teamSessionForEvent =
+    teamSession?.eventId === eventId ? teamSession : null;
+  if (!user && teamSession && !teamSessionForEvent) {
     return apiError(403, "TEAM_EVENT_MISMATCH", "This team link is for a different event.");
   }
 
   const result = await checkInOrganizerTicket({
-    userId: user?.id ?? `invite:${teamSession!.memberId}`,
+    userId: teamSessionForEvent ? undefined : user?.id,
+    teamMemberId: teamSessionForEvent?.memberId,
     eventId,
     qrToken,
   });

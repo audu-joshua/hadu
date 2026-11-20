@@ -156,6 +156,14 @@ export function DashboardNavigation({
             <span>Team</span>
           </Link>
           <Link
+            aria-current={pathname.startsWith("/dashboard/delegated") ? "page" : undefined}
+            className={`dashboard-nav-item${pathname.startsWith("/dashboard/delegated") ? " is-active" : ""}`}
+            href="/dashboard/delegated"
+          >
+            <TeamIcon />
+            <span>Delegated access</span>
+          </Link>
+          <Link
             aria-current={pathname.startsWith("/dashboard/earnings") ? "page" : undefined}
             className={`dashboard-nav-item${pathname.startsWith("/dashboard/earnings") ? " is-active" : ""}`}
             href="/dashboard/earnings"

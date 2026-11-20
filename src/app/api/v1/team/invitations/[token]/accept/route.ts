@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/server/auth/authorization";
 import { createTeamSession } from "@/server/auth/team-session";
 import { acceptTeamInvitation } from "@/server/events/organizer-team";
 
@@ -6,7 +7,13 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const result = await acceptTeamInvitation(token);
+  const user = await getCurrentUser();
+  const result = await acceptTeamInvitation(
+    token,
+    user
+      ? { id: user.id, email: user.email, emailVerified: user.emailVerified }
+      : undefined,
+  );
   if (!result) {
     return Response.json({
       error: {

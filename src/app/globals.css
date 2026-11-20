@@ -10313,8 +10313,126 @@ button {
 
 .team-invitation-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.team-invitation-actions:empty {
+  display: none;
+}
+
+.team-check-in-stats {
+  display: grid;
+  width: fit-content;
+  min-width: 150px;
+  gap: 3px;
+  margin: 20px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.team-check-in-stats strong,
+.delegated-team-stats strong {
+  color: var(--ink);
+  font-size: 24px;
+}
+
+.team-check-in-stats span,
+.delegated-team-stats span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.team-check-in-history {
+  width: 100%;
+  margin-top: 28px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  text-align: left;
+}
+
+.delegated-team-card {
+  padding: 16px 0;
+  border-top: 1px solid #edf1f1;
+}
+
+.delegated-team-card:first-of-type {
+  border-top: 0;
+}
+
+.delegated-team-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.delegated-team-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.delegated-team-heading > div > strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.delegated-team-heading > div > span {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.delegated-team-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a4548;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.delegated-team-lock svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.delegated-team-stats {
+  display: grid;
+  gap: 2px;
+  margin: 14px 0 8px;
+}
+
+.delegated-check-in-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delegated-check-in-list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid #edf1f1;
+}
+
+.delegated-check-in-list li strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.delegated-check-in-list li span {
+  color: var(--muted);
+  font-size: 10px;
 }
 
 .legal-page {
@@ -10405,6 +10523,11 @@ button {
 
   .team-member-row {
     grid-template-columns: minmax(0, 1fr) 64px auto;
+  }
+
+  .delegated-team-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 
