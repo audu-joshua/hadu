@@ -10311,6 +10311,12 @@ button {
   color: #a33c42;
 }
 
+.team-invitation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .legal-page {
   min-height: 60vh;
   padding: clamp(36px, 7vw, 88px) 20px;
