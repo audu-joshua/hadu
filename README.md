@@ -145,6 +145,13 @@ only with that opt-in. Generate new SQL migrations after editing
 The seed command is idempotent and only upserts the sample organisers, events,
 and ticket types.
 
+The initial platform-admin grant has separate development and production
+commands. The production command requires `.env.production.local` to target
+`NEON_BRANCH=production`, the signed-in initial-admin user's production ID,
+and an explicit `--confirm-production` flag. It verifies the ID belongs to
+`empire4josh@gmail.com` and refuses to run if any production platform admin
+already exists. Use the existing admin workflow for any later admin grants.
+
 ## Authentication and organizer access
 
 The app uses Neon Managed Better Auth; passwords and sessions are managed by
@@ -237,6 +244,15 @@ script refuses branches outside `dev` and `auth-dev`, and allows only the first
 admin grant. Other non-admin accounts cannot view the setup command or admin
 dashboard. Admin review actions are available at `/admin`; each action
 requires a note when requesting changes or rejecting an organizer or event.
+Platform admins can manage all events at `/admin/manage-events`: edit event
+details and ticket types, pause and resume published events, and permanently
+delete events only when they have no orders. Pausing hides an event from public
+discovery and blocks checkout while retaining its orders, tickets, team access,
+and reporting. Edits preserve the event's current status, so edits to a
+published listing take effect immediately. Ticket types referenced by orders
+or tickets cannot be removed, and capacity cannot be reduced below sold or
+reserved inventory. Apply the latest database migration before deploying this
+event-management workflow.
 
 The WebSocket transaction pool is reused across server requests and is capped
 at one connection per app process. Keep checkout, ticket issuance, and any

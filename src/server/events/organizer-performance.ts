@@ -16,7 +16,7 @@ export async function getOrganizerPerformance(userId: string, eventId?: string) 
   const eventRows = await database.select({ id: events.id, title: events.title })
     .from(events).where(and(
       inArray(events.organizerId, organizerIds),
-      inArray(events.status, ["published", "completed"]),
+      inArray(events.status, ["published", "paused", "completed"]),
       eq(events.isDemo, false),
     ))
     .orderBy(asc(events.startsAt), asc(events.title));

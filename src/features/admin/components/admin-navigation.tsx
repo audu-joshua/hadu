@@ -7,7 +7,7 @@ type AdminNavigationProps = {
   email: string;
   pendingEventCount: number;
   pendingOrganizerCount: number;
-  activeItem: "overview" | "events" | "organizers";
+  activeItem: "overview" | "events" | "manage-events" | "organizers";
 };
 
 export function AdminNavigation({
@@ -55,6 +55,14 @@ export function AdminNavigation({
           {pendingEventCount > 0 && (
             <small className="admin-nav-count">{pendingEventCount}</small>
           )}
+        </Link>
+        <Link
+          aria-current={activeItem === "manage-events" ? "page" : undefined}
+          className={`admin-nav-item${activeItem === "manage-events" ? " is-active" : ""}`}
+          href="/admin/manage-events"
+        >
+          <EventsIcon />
+          <span>Manage events</span>
         </Link>
         <Link
           aria-current={activeItem === "organizers" ? "page" : undefined}

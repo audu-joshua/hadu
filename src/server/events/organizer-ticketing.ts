@@ -59,7 +59,7 @@ export async function getOrganizerTicketEvents(userId: string) {
       and(
         eq(organizerMembers.userId, userId),
         inArray(organizerMembers.role, [...ticketManagerRoles]),
-        inArray(events.status, ["published", "completed"]),
+        inArray(events.status, ["published", "paused", "completed"]),
         eq(events.isDemo, false),
       ),
     )
@@ -232,7 +232,7 @@ async function getOrganizerTicketEvent(userId: string, eventId: string) {
         eq(events.id, eventId),
         eq(organizerMembers.userId, userId),
         inArray(organizerMembers.role, [...ticketManagerRoles]),
-        inArray(events.status, ["published", "completed"]),
+        inArray(events.status, ["published", "paused", "completed"]),
         eq(events.isDemo, false),
       ),
     )
@@ -309,7 +309,7 @@ export async function checkInOrganizerTicket({
           eq(events.id, eventId),
           eq(organizerMembers.userId, userId),
           inArray(organizerMembers.role, [...ticketManagerRoles]),
-          inArray(events.status, ["published", "completed"]),
+          inArray(events.status, ["published", "paused", "completed"]),
           eq(events.isDemo, false),
         ),
       )
@@ -325,7 +325,7 @@ export async function checkInOrganizerTicket({
           eq(eventTeamMembers.userId, userId),
           eq(eventTeamMembers.status, "active"),
           eq(eventTeamMembers.role, "check_in"),
-          inArray(events.status, ["published", "completed"]),
+          inArray(events.status, ["published", "paused", "completed"]),
         ))
         .limit(1);
     }

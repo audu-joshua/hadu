@@ -92,6 +92,13 @@
       "when": 1795033211708,
       "tag": "0012_funny_absorbing_man",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795124407267,
+      "tag": "0013_goofy_karnak",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { PLATFORM_FEE_PERCENT } from "@/features/pricing/pricing-model";
 import {
   getPaystackSecret,
   PaymentError,
@@ -120,7 +121,7 @@ export async function upsertPaystackSubaccount(input: {
       business_name: input.organizerName,
       settlement_bank: input.bankCode,
       account_number: input.accountNumber,
-      percentage_charge: 0,
+      percentage_charge: (100 - PLATFORM_FEE_PERCENT) / 100,
       primary_contact_email: input.contactEmail,
       primary_contact_name: input.contactName,
       ...(input.contactPhone

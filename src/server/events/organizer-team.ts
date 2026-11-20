@@ -22,7 +22,7 @@ export async function getOrganizerTeamEvents(userId: string) {
     .where(and(
       eq(organizerMembers.userId, userId),
       inArray(organizerMembers.role, ["owner", "admin"]),
-      inArray(events.status, ["published", "completed"]),
+      inArray(events.status, ["published", "paused", "completed"]),
       eq(events.isDemo, false),
     ))
     .orderBy(asc(events.startsAt), asc(events.title));

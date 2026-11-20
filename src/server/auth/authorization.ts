@@ -10,8 +10,9 @@ import {
 import { getDatabase } from "@/server/db";
 import { auth } from "@/lib/auth/server";
 import { getPaystackMode } from "@/server/payments/paystack-mode";
+import { INITIAL_PLATFORM_ADMIN_EMAIL } from "@/server/auth/initial-platform-admin";
 
-export const INITIAL_PLATFORM_ADMIN_EMAIL = "empire4josh@gmail.com";
+export { INITIAL_PLATFORM_ADMIN_EMAIL } from "@/server/auth/initial-platform-admin";
 
 export type OrganizerMemberRole =
   (typeof organizerMemberRoleEnum.enumValues)[number];
