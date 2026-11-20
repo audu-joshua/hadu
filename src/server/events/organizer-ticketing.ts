@@ -9,6 +9,7 @@ import {
   inArray,
   or,
 } from "drizzle-orm";
+import { getEndOfYolaDay } from "@/features/events/date-utils";
 import { getTransactionalDatabase, getDatabase } from "@/server/db";
 import {
   events,
@@ -287,50 +288,83 @@ export type TicketCheckInResult =
 
 export async function checkInOrganizerTicket({
   userId,
+  teamMemberId,
   eventId,
   qrToken,
 }: {
-  userId: string;
+  userId?: string;
+  teamMemberId?: string;
   eventId: string;
   qrToken: string;
 }): Promise<TicketCheckInResult> {
   const tokenHash = hashSecureToken(qrToken);
 
   return getTransactionalDatabase().transaction(async (transaction) => {
-    let [event] = await transaction
-      .select({ organizerId: events.organizerId })
-      .from(events)
-      .innerJoin(
-        organizerMembers,
-        eq(organizerMembers.organizerId, events.organizerId),
-      )
-      .where(
-        and(
-          eq(events.id, eventId),
-          eq(organizerMembers.userId, userId),
-          inArray(organizerMembers.role, [...ticketManagerRoles]),
-          inArray(events.status, ["published", "paused", "completed"]),
-          eq(events.isDemo, false),
-        ),
-      )
-      .limit(1);
-
-    if (!event) {
+    let event:
+      | { organizerId: string; startsAt: Date; endsAt: Date | null }
+      | undefined;
+    let actorUserId: string | undefined;
+    if (userId) {
       [event] = await transaction
-        .select({ organizerId: events.organizerId, title: events.title })
+        .select({
+          organizerId: events.organizerId,
+          startsAt: events.startsAt,
+          endsAt: events.endsAt,
+        })
         .from(events)
-        .innerJoin(eventTeamMembers, eq(eventTeamMembers.eventId, events.id))
-        .where(and(
-          eq(events.id, eventId),
-          eq(eventTeamMembers.userId, userId),
-          eq(eventTeamMembers.status, "active"),
-          eq(eventTeamMembers.role, "check_in"),
-          inArray(events.status, ["published", "paused", "completed"]),
-        ))
+        .innerJoin(
+          organizerMembers,
+          eq(organizerMembers.organizerId, events.organizerId),
+        )
+        .where(
+          and(
+            eq(events.id, eventId),
+            eq(organizerMembers.userId, userId),
+            inArray(organizerMembers.role, [...ticketManagerRoles]),
+            inArray(events.status, ["published", "paused", "completed"]),
+            eq(events.isDemo, false),
+          ),
+        )
         .limit(1);
+      if (event) actorUserId = userId;
     }
 
-    if (!event) {
+    if (!event && (teamMemberId || userId)) {
+      const membershipFilter = teamMemberId
+        ? eq(eventTeamMembers.id, teamMemberId)
+        : userId
+          ? eq(eventTeamMembers.userId, userId)
+          : undefined;
+      if (membershipFilter) {
+        const [teamMembership] = await transaction
+          .select({
+            organizerId: events.organizerId,
+            startsAt: events.startsAt,
+            endsAt: events.endsAt,
+            userId: eventTeamMembers.userId,
+          })
+          .from(events)
+          .innerJoin(eventTeamMembers, eq(eventTeamMembers.eventId, events.id))
+          .where(and(
+            eq(events.id, eventId),
+            membershipFilter,
+            eq(eventTeamMembers.status, "active"),
+            eq(eventTeamMembers.role, "check_in"),
+            inArray(events.status, ["published", "paused", "completed"]),
+          ))
+          .limit(1)
+          .for("update");
+        if (
+          teamMembership &&
+          getEndOfYolaDay(teamMembership.endsAt ?? teamMembership.startsAt) > new Date()
+        ) {
+          event = teamMembership;
+          actorUserId = teamMembership.userId;
+        }
+      }
+    }
+
+    if (!event || !actorUserId) {
       return { status: "event_unavailable" };
     }
 
@@ -387,7 +421,7 @@ export async function checkInOrganizerTicket({
     const checkedInAt = new Date();
     const [checkedInTicket] = await transaction
       .update(tickets)
-      .set({ status: "checked_in", checkedInAt, checkedInByUserId: userId })
+      .set({ status: "checked_in", checkedInAt, checkedInByUserId: actorUserId })
       .where(and(eq(tickets.id, ticket.id), eq(tickets.status, "valid")))
       .returning({ id: tickets.id });
 
@@ -397,7 +431,7 @@ export async function checkInOrganizerTicket({
 
     await transaction.insert(organizerAuditLogs).values({
       organizerId: event.organizerId,
-      userId,
+      userId: actorUserId,
       action: "ticket.check_in",
       note: JSON.stringify({ eventId, ticketId: ticket.id }),
     });

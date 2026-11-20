@@ -16,15 +16,15 @@ export default function InvitationInvalidPage() {
       <section aria-labelledby="team-invitation-invalid-heading" className="team-invitation-invalid-card">
         <span aria-hidden="true" className="team-invitation-icon">
           <svg fill="none" viewBox="0 0 48 48">
-            <path d="M12 9h24a3 3 0 0 1 3 3v7a5 5 0 0 0 0 10v7a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3v-7a5 5 0 0 0 0-10v-7a3 3 0 0 1 3-3Z" />
-            <path d="m19 19 10 10m0-10L19 29" />
+            <rect x="10" y="21" width="28" height="20" rx="4" />
+            <path d="M16 21v-7a8 8 0 0 1 16 0v7m-8 9v4" />
           </svg>
         </span>
         <p className="section-kicker">Event team invitation</p>
-        <h1 id="team-invitation-invalid-heading">This link is no longer active</h1>
+        <h1 id="team-invitation-invalid-heading">Event access is locked</h1>
         <p>
-          It may have expired, been revoked, or had its access disabled. Ask
-          the event organiser to send you a new invitation.
+          This invitation may have expired, been revoked, or had its access
+          disabled. Ask the event organiser if you need access again.
         </p>
         <Link className="button-secondary" href="/">
           Back to hadu.
