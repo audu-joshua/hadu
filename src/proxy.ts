@@ -22,6 +22,7 @@ export default auth.middleware({
     "/sitemap.xml",
     "/team/check-in",
     "/team/invitation-invalid",
+    "/favicon-64.png",
     "/hadu-loader",
     "/hadu-brand-assets%20(1)",
     "/hadu-brand-assets%20(1)/3-symbol",
