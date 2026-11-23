@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { AppLoader } from "@/components/app-loader";
 import { AdminNavigation } from "@/features/admin/components/admin-navigation";
+import { AdminQuickNavigation } from "@/features/admin/components/admin-quick-navigation";
 import { ReviewAction } from "@/features/admin/components/review-action";
 import { EventPoster } from "@/features/events/components/event-poster";
 import {
@@ -74,6 +75,7 @@ async function AdminEventReviewDetailContent({
         userName={user.name || user.email}
       />
       <main className="admin-main">
+        <AdminQuickNavigation activeItem="events" />
         <div className="admin-content">
           <Link className="admin-back-link" href="/admin/events">
             <span aria-hidden="true">‹</span> Back to event reviews

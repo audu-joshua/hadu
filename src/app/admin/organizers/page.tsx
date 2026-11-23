@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppLoader } from "@/components/app-loader";
 import { AdminNavigation } from "@/features/admin/components/admin-navigation";
+import { AdminQuickNavigation } from "@/features/admin/components/admin-quick-navigation";
 import { PayoutSubaccountForm } from "@/features/admin/components/payout-subaccount-form";
 import { ReviewAction } from "@/features/admin/components/review-action";
 import {
@@ -55,6 +56,7 @@ async function AdminOrganizerReviewsContent() {
         userName={user.name || user.email}
       />
       <main className="admin-main">
+        <AdminQuickNavigation activeItem="organizers" />
         <div className="admin-content">
           <header className="admin-heading">
             <div>

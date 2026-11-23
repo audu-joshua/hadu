@@ -199,6 +199,9 @@
   }
 
   .page :global(.event-grid) {
+    width: 100%;
+    min-width: 0;
+    flex-basis: 100%;
     order: 4;
     grid-template-columns: minmax(0, 1fr);
     gap: 11px;
