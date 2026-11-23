@@ -25,6 +25,12 @@ export const metadata: Metadata = {
   description:
     "Discover what's happening around Yola, Adamawa. Find events, plan your time, and get ready to go.",
   applicationName: "hadu.",
+  icons: {
+    icon: [
+      { url: "/favicon-64.png", type: "image/png", sizes: "64x64" },
+      { url: "/favicon.ico", type: "image/x-icon" },
+    ],
+  },
   metadataBase: new URL(siteUrl),
   openGraph: {
     title: "hadu. | Discover. Create. Connect.",
