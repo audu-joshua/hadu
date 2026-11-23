@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppLoader } from "@/components/app-loader";
 import { AdminNavigation } from "@/features/admin/components/admin-navigation";
+import { AdminQuickNavigation } from "@/features/admin/components/admin-quick-navigation";
 import { EventManagementActions } from "@/features/admin/components/event-management-actions";
 import {
   getAdminManagedEvents,
@@ -51,6 +52,7 @@ async function AdminManageEventsContent() {
         userName={user.name || user.email}
       />
       <main className="admin-main">
+        <AdminQuickNavigation activeItem="manage-events" />
         <div className="admin-content">
           <header className="admin-heading">
             <div>

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { AppLoader } from "@/components/app-loader";
 import { AdminEventEditor } from "@/features/admin/components/admin-event-editor";
 import { AdminNavigation } from "@/features/admin/components/admin-navigation";
+import { AdminQuickNavigation } from "@/features/admin/components/admin-quick-navigation";
 import {
   getAdminManagedEventForEdit,
 } from "@/server/admin/event-management";
@@ -66,6 +67,7 @@ async function AdminManageEventContent({ params }: AdminManageEventPageProps) {
         userName={user.name || user.email}
       />
       <main className="admin-main">
+        <AdminQuickNavigation activeItem="manage-events" />
         <div className="admin-content">
           <Link className="admin-back-link" href="/admin/manage-events">
             <span aria-hidden="true">‹</span> Back to event management
