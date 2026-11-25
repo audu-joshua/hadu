@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const socialImage =
@@ -66,6 +67,7 @@ export default function RootLayout({
       <body>
         {children}
         {modal}
+        <Analytics />
       </body>
     </html>
   );
